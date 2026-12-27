@@ -3,10 +3,9 @@
 
 {% block content %}
 <div class="card">
-    <h1>Submit a Claim for a Found Item (F5)</h1>
+    <h1>Claim a Found Item</h1>
     <p class="muted">
-        Claims are added to a custom <strong>FIFO ClaimQueue</strong>. A reviewer verifies claims privately
-        before any item status becomes <code>returned</code>.
+        A reviewer will check your claim before marking the item as returned.
     </p>
     <p class="muted">
         Currently <strong>{{ pending_count }}</strong> pending claim(s) in the verification queue.
@@ -26,17 +25,17 @@
         </div>
 
         <div class="form-group">
-            <label for="claimant_alias">Synthetic Claimant Alias</label>
-            <input id="claimant_alias" name="claimant_alias" type="text" value="{{ form_data.get('claimant_alias', '') }}" placeholder="e.g., Student-D401 (no real names or phone numbers)" required>
+            <label for="claimant_alias">Claimant ID</label>
+            <input id="claimant_alias" name="claimant_alias" type="text" value="{{ form_data.get('claimant_alias', '') }}" placeholder="e.g., Student-D401" required>
         </div>
 
         <div class="form-group">
-            <label for="proof_note">Verification / Proof Details (Private to Reviewer)</label>
-            <textarea id="proof_note" name="proof_note" rows="3" placeholder="Describe identifying marks, contents, or exact spot where lost" required>{{ form_data.get('proof_note', '') }}</textarea>
+            <label for="proof_note">Proof of Ownership</label>
+            <textarea id="proof_note" name="proof_note" rows="3" placeholder="Describe unique marks or where you lost it" required>{{ form_data.get('proof_note', '') }}</textarea>
         </div>
 
         <div>
-            <button type="submit" class="btn btn-primary">Submit Claim to Queue</button>
+            <button type="submit" class="btn btn-primary">Submit Claim</button>
             <a class="btn" href="{{ url_for('index') }}">Back to Items</a>
         </div>
     </form>
