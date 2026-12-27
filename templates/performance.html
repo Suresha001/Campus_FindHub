@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Performance Comparison — CampusFind{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="page-header">
+        <div>
+            <h1>Algorithm Performance Comparison (F7)</h1>
+            <p class="muted">
+                Live measurements on synthetic datasets of <strong>50</strong>, <strong>100</strong>, and <strong>500</strong>
+                records (active app records: <strong>{{ active_count }}</strong>). Every run executes the custom DSA classes in <code>dsa/</code>.
+            </p>
+        </div>
+        <a class="btn btn-primary" href="{{ url_for('performance_view') }}">Re-run Live Benchmark</a>
+    </div>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Input Size (n)</th>
+                    <th>Algorithm / Operation</th>
+                    <th>Comparisons</th>
+                    <th>Execution Time (ms)</th>
+                    <th>Theoretical Time Complexity</th>
+                    <th>Theoretical Space Complexity</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in benchmark_rows %}
+                    <tr>
+                        <td><strong>{{ row.size }}</strong></td>
+                        <td>{{ row.operation }}</td>
+                        <td>{{ row.comparisons }}</td>
+                        <td>{{ "%.4f"|format(row.elapsed_ms) }} ms</td>
+                        <td><code>{{ row.time_complexity }}</code></td>
+                        <td><code>{{ row.space_complexity }}</code></td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card">
+    <h2>Theoretical Complexity Summary (All Core DSA Modules)</h2>
+    <p class="muted">Compares observed growth above against Big-O time and space expectations.</p>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Module &amp; Data Structure</th>
+                    <th>Best Time</th>
+                    <th>Average Time</th>
+                    <th>Worst Time</th>
+                    <th>Space Complexity</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in complexity_rows %}
+                    <tr>
+                        <td><strong>{{ item.module }}</strong></td>
+                        <td><code>{{ item.time_best }}</code></td>
+                        <td><code>{{ item.time_avg }}</code></td>
+                        <td><code>{{ item.time_worst }}</code></td>
+                        <td><code>{{ item.space }}</code></td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

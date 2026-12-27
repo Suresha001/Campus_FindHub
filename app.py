@@ -11,6 +11,7 @@ import os
 from flask import Flask, flash, redirect, render_template, request, session, url_for
 
 import db
+import performance
 import seed
 from dsa.hash_table import HashTable, normalize_key
 from dsa.linked_list import LinkedList
@@ -587,6 +588,17 @@ def create_app(db_path=None):
 
         processed_claims.append(claim)
         return redirect(url_for("reviewer_dashboard"))
+
+    @app.route("/performance")
+    def performance_view():
+        """F7: Run real timing and comparison benchmarks for 50, 100, and 500 records."""
+        benchmark_rows = performance.run_benchmarks()
+        return render_template(
+            "performance.html",
+            benchmark_rows=benchmark_rows,
+            complexity_rows=performance.THEORETICAL_COMPLEXITIES,
+            active_count=len(item_list),
+        )
 
     return app
 
