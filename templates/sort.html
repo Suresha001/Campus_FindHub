@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Sort &amp; Compare — CampusFind{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1>Sort Items &amp; Compare Algorithms (F3)</h1>
+    <p class="muted">
+        Runs custom <strong>Bubble Sort</strong> and <strong>Insertion Sort</strong> on identical copies of all
+        <strong>{{ total_count }}</strong> LinkedList records (without mutating the original list).
+    </p>
+
+    <form method="get" action="{{ url_for('sort_items') }}" class="inline-controls">
+        <div class="form-group">
+            <label for="sort_by">Sort By</label>
+            <select id="sort_by" name="sort_by">
+                <option value="name" {% if sort_by == 'name' %}selected{% endif %}>Item Name</option>
+                <option value="date" {% if sort_by == 'date' %}selected{% endif %}>Date</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="order">Order</label>
+            <select id="order" name="order">
+                <option value="asc" {% if order == 'asc' %}selected{% endif %}>Ascending (A–Z / Oldest First)</option>
+                <option value="desc" {% if order == 'desc' %}selected{% endif %}>Descending (Z–A / Newest First)</option>
+            </select>
+        </div>
+
+        <div>
+            <button type="submit" class="btn btn-primary">Sort &amp; Compare</button>
+        </div>
+    </form>
+</div>
+
+<div class="card">
+    <h2>Algorithm Comparison on Same Input ({{ total_count }} items)</h2>
+    <p class="muted">
+        Outputs Identical?
+        {% if outputs_match %}
+            <span class="badge badge-found">Yes — Exact Match</span>
+        {% else %}
+            <span class="badge badge-lost">No — Mismatch</span>
+        {% endif %}
+    </p>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Algorithm</th>
+                    <th>Input Size</th>
+                    <th>Comparisons</th>
+                    <th>Swaps / Node Steps</th>
+                    <th>Execution Time (ms)</th>
+                    <th>Theoretical Time (Avg / Worst)</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>{{ bubble_res.algorithm }}</strong></td>
+                    <td>{{ total_count }}</td>
+                    <td>{{ bubble_res.comparisons }}</td>
+                    <td>{{ bubble_res.moves }} swaps</td>
+                    <td>{{ "%.4f"|format(bubble_res.elapsed_ms) }} ms</td>
+                    <td>O(n&sup2;) / O(n&sup2;)</td>
+                </tr>
+                <tr>
+                    <td><strong>{{ insertion_res.algorithm }}</strong></td>
+                    <td>{{ total_count }}</td>
+                    <td>{{ insertion_res.comparisons }}</td>
+                    <td>{{ insertion_res.moves }} traversals</td>
+                    <td>{{ "%.4f"|format(insertion_res.elapsed_ms) }} ms</td>
+                    <td>O(n&sup2;) / O(n&sup2;)</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card">
+    <h2>Sorted Records (by {{ sort_by|capitalize }}, {{ order|upper }})</h2>
+    {% if total_count == 0 %}
+        <p class="empty-msg">No items to sort.</p>
+    {% else %}
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>ID</th>
+                        <th>Item Name</th>
+                        <th>Category</th>
+                        <th>Location</th>
+                        <th>Date</th>
+                        <th>Type</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in sorted_items %}
+                        <tr>
+                            <td>{{ loop.index }}</td>
+                            <td><a href="{{ url_for('view_item', item_id=item.id) }}">{{ item.id }}</a></td>
+                            <td>{{ item.item_name }}</td>
+                            <td>{{ item.category }}</td>
+                            <td>{{ item.location }}</td>
+                            <td>{{ item.date }}</td>
+                            <td><span class="badge badge-{{ item.report_type }}">{{ item.report_type }}</span></td>
+                            <td><span class="badge badge-{{ item.status }}">{{ item.status }}</span></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -18,6 +18,7 @@ from dsa.search import (
     linear_search,
     normalize_id,
 )
+from dsa.sorting import compare_sorts
 
 
 CATEGORIES = [
@@ -257,6 +258,33 @@ def create_app(db_path=None):
             hash_bucket=hash_bucket,
             id_stats={"size": id_table.size, "capacity": id_table.capacity, "collisions": id_table.collisions},
             name_stats={"size": name_table.size, "capacity": name_table.capacity, "collisions": name_table.collisions},
+        )
+
+    @app.route("/sort")
+    def sort_items():
+        """F3: Run Bubble Sort and Insertion Sort on the same input and compare."""
+        sort_by = request.args.get("sort_by", "name")
+        if sort_by not in ("name", "date"):
+            sort_by = "name"
+
+        order = request.args.get("order", "asc")
+        if order not in ("asc", "desc"):
+            order = "asc"
+
+        descending = order == "desc"
+        bubble_res, insertion_res, outputs_match = compare_sorts(
+            item_list, sort_by=sort_by, descending=descending
+        )
+
+        return render_template(
+            "sort.html",
+            sort_by=sort_by,
+            order=order,
+            bubble_res=bubble_res,
+            insertion_res=insertion_res,
+            outputs_match=outputs_match,
+            sorted_items=insertion_res.sorted_list,
+            total_count=len(item_list),
         )
 
     return app

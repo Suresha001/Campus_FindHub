@@ -286,3 +286,14 @@ th {
     border-radius: 6px;
     color: var(--muted);
 }
+
+.inline-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    align-items: flex-end;
+}
+
+.inline-controls .form-group {
+    min-width: 220px;
+}
