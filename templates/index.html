@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}CampusFind — All Items{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="page-header">
+        <div>
+            <h1>Lost &amp; Found Items (Linked List)</h1>
+            <p class="muted">Showing <strong>{{ total_count }}</strong> active records stored in the custom LinkedList.</p>
+        </div>
+        <a class="btn btn-primary" href="{{ url_for('report_item') }}">+ Report Item</a>
+    </div>
+
+    {% if total_count == 0 %}
+        <p class="muted">No active item records yet.</p>
+    {% else %}
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Item Name</th>
+                        <th>Category</th>
+                        <th>Location</th>
+                        <th>Date</th>
+                        <th>Type</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in items %}
+                        <tr>
+                            <td><a href="{{ url_for('view_item', item_id=item.id) }}">{{ item.id }}</a></td>
+                            <td>{{ item.item_name }}</td>
+                            <td>{{ item.category }}</td>
+                            <td>{{ item.location }}</td>
+                            <td>{{ item.date }}</td>
+                            <td><span class="badge badge-{{ item.report_type }}">{{ item.report_type }}</span></td>
+                            <td><span class="badge badge-{{ item.status }}">{{ item.status }}</span></td>
+                            <td class="actions-cell">
+                                <a class="btn btn-sm" href="{{ url_for('view_item', item_id=item.id) }}">View</a>
+                                <a class="btn btn-sm" href="{{ url_for('edit_item', item_id=item.id) }}">Edit</a>
+                                <form class="inline-form" method="post" action="{{ url_for('delete_item', item_id=item.id) }}" onsubmit="return confirm('Delete {{ item.id }}?');">
+                                    <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

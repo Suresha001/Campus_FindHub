@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Edit {{ item.id }} — CampusFind{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1>Edit Item {{ item.id }}</h1>
+    <p class="muted">Current status: <span class="badge badge-{{ item.status }}">{{ item.status }}</span></p>
+
+    <form method="post" class="form-grid">
+        <div class="form-group">
+            <label for="report_type">Report Type</label>
+            <select id="report_type" name="report_type" required>
+                {% for rtype in report_types %}
+                    <option value="{{ rtype }}" {% if item.report_type == rtype %}selected{% endif %}>
+                        {{ rtype|capitalize }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="item_name">Item Name</label>
+            <input id="item_name" name="item_name" type="text" value="{{ item.item_name }}" required>
+        </div>
+
+        <div class="form-group">
+            <label for="category">Category</label>
+            <select id="category" name="category" required>
+                {% for cat in categories %}
+                    <option value="{{ cat }}" {% if item.category == cat %}selected{% endif %}>{{ cat }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="location">Location</label>
+            <input id="location" name="location" type="text" value="{{ item.location }}" required>
+        </div>
+
+        <div class="form-group">
+            <label for="date">Date</label>
+            <input id="date" name="date" type="date" value="{{ item.date }}" required>
+        </div>
+
+        <div class="form-group">
+            <label for="description">Description</label>
+            <textarea id="description" name="description" rows="3" required>{{ item.description }}</textarea>
+        </div>
+
+        <div>
+            <button type="submit" class="btn btn-primary">Save Changes</button>
+            <a href="{{ url_for('view_item', item_id=item.id) }}" class="btn">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}
