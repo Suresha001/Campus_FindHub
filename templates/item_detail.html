@@ -37,5 +37,8 @@
     </dl>
 
     <a class="btn" href="{{ url_for('index') }}">Back to All Items</a>
+    {% if item.report_type == 'lost' %}
+        <a class="btn btn-primary" href="{{ url_for('match_suggestions', item_id=item.id) }}">Find Potential Matches</a>
+    {% endif %}
 </div>
 {% endblock %}

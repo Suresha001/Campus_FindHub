@@ -12,6 +12,11 @@ import db
 import seed
 from dsa.hash_table import HashTable, normalize_key
 from dsa.linked_list import LinkedList
+from dsa.matching import (
+    find_potential_matches,
+    index_found_item,
+    unindex_found_item,
+)
 from dsa.search import (
     hash_lookup_by_id,
     hash_lookup_by_name,
@@ -48,22 +53,27 @@ def create_app(db_path=None):
     # F2: Custom Hash Tables for exact lookup by ID and normalized name
     id_table = HashTable(capacity=31)
     name_table = HashTable(capacity=31)
+    # F4: Custom Hash Table indexing open found items by category
+    found_category_table = HashTable(capacity=31)
 
     def index_item(item):
-        """Insert a single item into both F2 hash table indexes."""
+        """Insert a single item into all hash table indexes."""
         id_table.put(normalize_id(item["id"]), item)
         name_table.add_item(normalize_key(item["item_name"]), item)
+        index_found_item(found_category_table, item)
 
-    def unindex_item(item_id, item_name):
-        """Remove a single item from both F2 hash table indexes."""
+    def unindex_item(item_id, item_name, category_name):
+        """Remove a single item from all hash table indexes."""
         id_table.delete(normalize_id(item_id))
         name_table.remove_item(normalize_key(item_name), item_id)
+        unindex_found_item(found_category_table, category_name, item_id)
 
     def rebuild_structures():
         """Reload all saved records from SQLite into the custom DSA structures."""
         item_list.clear()
         id_table.clear()
         name_table.clear()
+        found_category_table.clear()
         for record in db.load_all_items(active_db_path):
             item_list.append(record)
             index_item(record)
@@ -75,6 +85,7 @@ def create_app(db_path=None):
     app.config["ITEM_LIST"] = item_list
     app.config["ID_TABLE"] = id_table
     app.config["NAME_TABLE"] = name_table
+    app.config["FOUND_CATEGORY_TABLE"] = found_category_table
 
     @app.route("/")
     def index():
@@ -128,7 +139,15 @@ def create_app(db_path=None):
             item_list.append(new_item)
             index_item(new_item)
             db.insert_item(new_item, active_db_path)
-            flash(f"Item {new_item['id']} ({new_item['item_name']}) added.", "success")
+
+            if new_item["report_type"] == "lost":
+                flash(
+                    f"Lost item {new_item['id']} ({new_item['item_name']}) added. Checking potential matches.",
+                    "success",
+                )
+                return redirect(url_for("match_suggestions", item_id=new_item["id"]))
+
+            flash(f"Found item {new_item['id']} ({new_item['item_name']}) added.", "success")
             return redirect(url_for("index"))
 
         return render_template(
@@ -182,11 +201,14 @@ def create_app(db_path=None):
             }
 
             old_name = item["item_name"]
+            old_category = item["category"]
             updated = item_list.update_by_id(item_id, updated_fields)
-            # Update name hash index if name changed (and keep ID index synced)
+            # Update name and category hash indexes when item fields change
             if normalize_key(old_name) != normalize_key(updated["item_name"]):
                 name_table.remove_item(normalize_key(old_name), item_id)
                 name_table.add_item(normalize_key(updated["item_name"]), updated)
+            unindex_found_item(found_category_table, old_category, item_id)
+            index_found_item(found_category_table, updated)
             id_table.put(normalize_id(item_id), updated)
             db.update_item(updated, active_db_path)
             flash(f"Item {item_id} updated.", "success")
@@ -206,7 +228,7 @@ def create_app(db_path=None):
         if deleted is None:
             flash(f"Item {item_id} was not found.", "error")
         else:
-            unindex_item(item_id, deleted["item_name"])
+            unindex_item(item_id, deleted["item_name"], deleted["category"])
             db.delete_item(item_id, active_db_path)
             flash(f"Item {item_id} ({deleted['item_name']}) deleted.", "success")
         return redirect(url_for("index"))
@@ -285,6 +307,38 @@ def create_app(db_path=None):
             outputs_match=outputs_match,
             sorted_items=insertion_res.sorted_list,
             total_count=len(item_list),
+        )
+
+    @app.route("/matches")
+    def match_suggestions():
+        """F4: Suggest found items for a lost item using the category HashTable."""
+        lost_items = LinkedList()
+        for record in item_list:
+            if record["report_type"] == "lost":
+                lost_items.append(record)
+
+        selected_id = request.args.get("item_id", "").strip()
+        selected_lost = None
+        suggestions = None
+        candidates_checked = 0
+
+        if selected_id:
+            candidate_lost = item_list.find_by_id(selected_id)
+            if candidate_lost is not None and candidate_lost["report_type"] == "lost":
+                selected_lost = candidate_lost
+                suggestions, candidates_checked = find_potential_matches(
+                    selected_lost, found_category_table
+                )
+            else:
+                flash(f"Lost item {selected_id} was not found.", "error")
+
+        return render_template(
+            "matches.html",
+            lost_items=lost_items,
+            selected_id=selected_id,
+            selected_lost=selected_lost,
+            suggestions=suggestions,
+            candidates_checked=candidates_checked,
         )
 
     return app

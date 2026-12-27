@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Potential Matches — CampusFind{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1>Potential Match Suggestions (F4)</h1>
+    <p class="muted">
+        Found items are indexed by category in a custom HashTable. Select a lost item to filter
+        same-category found items by similar name, location, or date.
+    </p>
+
+    <div class="notice-box">
+        <strong>Important:</strong> Suggested matches are rule-based hints only.
+        <strong>A suggestion is not proof of ownership</strong> — a reviewer must verify claims before returning an item.
+    </div>
+
+    <form method="get" action="{{ url_for('match_suggestions') }}" class="inline-controls">
+        <div class="form-group">
+            <label for="item_id">Select Lost Item</label>
+            <select id="item_id" name="item_id" required>
+                <option value="">-- Choose a lost item --</option>
+                {% for item in lost_items %}
+                    <option value="{{ item.id }}" {% if selected_id == item.id %}selected{% endif %}>
+                        {{ item.id }} — {{ item.item_name }} ({{ item.category }}, {{ item.location }}, {{ item.date }})
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <button type="submit" class="btn btn-primary">Find Matches</button>
+        </div>
+    </form>
+</div>
+
+{% if selected_lost %}
+<div class="card">
+    <h2>Lost Item: {{ selected_lost.id }} — {{ selected_lost.item_name }}</h2>
+    <p class="muted">
+        Category: <strong>{{ selected_lost.category }}</strong> |
+        Location: <strong>{{ selected_lost.location }}</strong> |
+        Date: <strong>{{ selected_lost.date }}</strong>
+    </p>
+    <p class="muted">
+        Checked <strong>{{ candidates_checked }}</strong> found item(s) in the
+        <strong>"{{ selected_lost.category }}"</strong> hash bucket.
+    </p>
+
+    {% if suggestions|length == 0 %}
+        <p class="empty-msg">No potential matches found for {{ selected_lost.id }} ({{ selected_lost.item_name }}).</p>
+    {% else %}
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Found ID</th>
+                        <th>Item Name</th>
+                        <th>Location</th>
+                        <th>Date</th>
+                        <th>Status</th>
+                        <th>Why Suggested</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for suggestion in suggestions %}
+                        <tr>
+                            <td><a href="{{ url_for('view_item', item_id=suggestion.item.id) }}">{{ suggestion.item.id }}</a></td>
+                            <td>{{ suggestion.item.item_name }}</td>
+                            <td>{{ suggestion.item.location }}</td>
+                            <td>{{ suggestion.item.date }}</td>
+                            <td><span class="badge badge-{{ suggestion.item.status }}">{{ suggestion.item.status }}</span></td>
+                            <td>{{ suggestion.reasons_text }}</td>
+                            <td><a class="btn btn-sm" href="{{ url_for('view_item', item_id=suggestion.item.id) }}">View</a></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+</div>
+{% endif %}
+{% endblock %}

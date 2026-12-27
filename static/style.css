@@ -297,3 +297,13 @@ th {
 .inline-controls .form-group {
     min-width: 220px;
 }
+
+.notice-box {
+    padding: 10px 14px;
+    background: #fef3c7;
+    border: 1px solid #fde68a;
+    color: #92400e;
+    border-radius: 8px;
+    margin-bottom: 16px;
+    font-size: 0.92rem;
+}
