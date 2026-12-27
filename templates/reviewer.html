@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}Reviewer Claim Queue — CampusFind{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="page-header">
+        <div>
+            <h1>Reviewer Verification Queue (F5 — FIFO)</h1>
+            <p class="muted">
+                Pending in queue: <strong>{{ pending_count }}</strong> |
+                Processed: <strong>{{ processed_count }}</strong>
+            </p>
+        </div>
+        <form class="inline-form" method="post" action="{{ url_for('reviewer_logout') }}">
+            <button type="submit" class="btn">Log Out</button>
+        </form>
+    </div>
+
+    {% if front_claim is none %}
+        <p class="empty-msg">The claim queue is empty — no pending claims to verify.</p>
+    {% else %}
+        <h2>Next Claim to Process (Queue Front)</h2>
+        <dl class="detail-list">
+            <dt>Claim ID</dt>
+            <dd>{{ front_claim.claim_id }}</dd>
+
+            <dt>Item</dt>
+            <dd>
+                <a href="{{ url_for('view_item', item_id=front_claim.item_id) }}">{{ front_claim.item_id }}</a>
+                {% if front_item %} — {{ front_item.item_name }} ({{ front_item.location }}){% endif %}
+            </dd>
+
+            <dt>Claimant Alias</dt>
+            <dd>{{ front_claim.claimant_alias }}</dd>
+
+            <dt>Submitted At</dt>
+            <dd>{{ front_claim.submitted_at }}</dd>
+
+            <dt>Proof Note</dt>
+            <dd>{{ front_claim.proof_note }}</dd>
+        </dl>
+
+        <div class="actions-cell">
+            <form class="inline-form" method="post" action="{{ url_for('process_next_claim') }}">
+                <input type="hidden" name="decision" value="approve">
+                <button type="submit" class="btn btn-primary">Approve &amp; Mark Returned</button>
+            </form>
+            <form class="inline-form" method="post" action="{{ url_for('process_next_claim') }}">
+                <input type="hidden" name="decision" value="reject">
+                <button type="submit" class="btn btn-danger">Reject Claim</button>
+            </form>
+        </div>
+    {% endif %}
+</div>
+
+<div class="card">
+    <h2>Pending Queue Order (Front to Rear)</h2>
+    {% if pending_count == 0 %}
+        <p class="empty-msg">Queue is currently empty.</p>
+    {% else %}
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Position</th>
+                        <th>Claim ID</th>
+                        <th>Item ID</th>
+                        <th>Alias</th>
+                        <th>Proof Note</th>
+                        <th>Submitted</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for claim in pending_claims %}
+                        <tr>
+                            <td>{{ loop.index }}</td>
+                            <td>{{ claim.claim_id }}</td>
+                            <td><a href="{{ url_for('view_item', item_id=claim.item_id) }}">{{ claim.item_id }}</a></td>
+                            <td>{{ claim.claimant_alias }}</td>
+                            <td>{{ claim.proof_note }}</td>
+                            <td>{{ claim.submitted_at }}</td>
+                            <td><span class="badge badge-{{ claim.status }}">{{ claim.status }}</span></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+</div>
+
+<div class="card">
+    <h2>Processed Claims History</h2>
+    {% if processed_count == 0 %}
+        <p class="empty-msg">No claims have been processed yet.</p>
+    {% else %}
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Claim ID</th>
+                        <th>Item ID</th>
+                        <th>Alias</th>
+                        <th>Proof Note</th>
+                        <th>Submitted</th>
+                        <th>Decision</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for claim in processed_claims %}
+                        <tr>
+                            <td>{{ claim.claim_id }}</td>
+                            <td><a href="{{ url_for('view_item', item_id=claim.item_id) }}">{{ claim.item_id }}</a></td>
+                            <td>{{ claim.claimant_alias }}</td>
+                            <td>{{ claim.proof_note }}</td>
+                            <td>{{ claim.submitted_at }}</td>
+                            <td><span class="badge badge-{{ claim.status }}">{{ claim.status }}</span></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

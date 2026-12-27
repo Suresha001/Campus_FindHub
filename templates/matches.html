@@ -70,7 +70,10 @@
                             <td>{{ suggestion.item.date }}</td>
                             <td><span class="badge badge-{{ suggestion.item.status }}">{{ suggestion.item.status }}</span></td>
                             <td>{{ suggestion.reasons_text }}</td>
-                            <td><a class="btn btn-sm" href="{{ url_for('view_item', item_id=suggestion.item.id) }}">View</a></td>
+                            <td class="actions-cell">
+                                <a class="btn btn-sm" href="{{ url_for('view_item', item_id=suggestion.item.id) }}">View</a>
+                                <a class="btn btn-sm btn-primary" href="{{ url_for('submit_claim', item_id=suggestion.item.id) }}">Claim</a>
+                            </td>
                         </tr>
                     {% endfor %}
                 </tbody>

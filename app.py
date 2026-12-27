@@ -5,8 +5,10 @@ At startup, the database is auto-seeded if empty, and the custom DSA
 structures are rebuilt in memory from SQLite records.
 """
 
+from datetime import datetime
+import hmac
 import os
-from flask import Flask, flash, redirect, render_template, request, url_for
+from flask import Flask, flash, redirect, render_template, request, session, url_for
 
 import db
 import seed
@@ -17,6 +19,7 @@ from dsa.matching import (
     index_found_item,
     unindex_found_item,
 )
+from dsa.queue import ClaimQueue, next_claim_id
 from dsa.search import (
     hash_lookup_by_id,
     hash_lookup_by_name,
@@ -24,6 +27,7 @@ from dsa.search import (
     normalize_id,
 )
 from dsa.sorting import compare_sorts
+from dsa.stack import UndoStack
 
 
 CATEGORIES = [
@@ -55,6 +59,11 @@ def create_app(db_path=None):
     name_table = HashTable(capacity=31)
     # F4: Custom Hash Table indexing open found items by category
     found_category_table = HashTable(capacity=31)
+    # F5: Custom FIFO Queue for pending claims + LinkedList for processed history
+    claim_queue = ClaimQueue()
+    processed_claims = LinkedList()
+    # F6: Custom LIFO Stack for undoing recently deleted items
+    undo_stack = UndoStack()
 
     def index_item(item):
         """Insert a single item into all hash table indexes."""
@@ -74,9 +83,22 @@ def create_app(db_path=None):
         id_table.clear()
         name_table.clear()
         found_category_table.clear()
+        claim_queue.clear()
+        processed_claims.clear()
+        undo_stack.clear()
+
         for record in db.load_all_items(active_db_path):
             item_list.append(record)
             index_item(record)
+
+        for claim in db.load_all_claims(active_db_path):
+            if claim["status"] == "pending":
+                claim_queue.enqueue(claim)
+            else:
+                processed_claims.append(claim)
+
+        for deleted_snapshot in db.load_all_deleted_items(active_db_path):
+            undo_stack.push(deleted_snapshot)
 
     rebuild_structures()
 
@@ -86,6 +108,9 @@ def create_app(db_path=None):
     app.config["ID_TABLE"] = id_table
     app.config["NAME_TABLE"] = name_table
     app.config["FOUND_CATEGORY_TABLE"] = found_category_table
+    app.config["CLAIM_QUEUE"] = claim_queue
+    app.config["PROCESSED_CLAIMS"] = processed_claims
+    app.config["UNDO_STACK"] = undo_stack
 
     @app.route("/")
     def index():
@@ -94,6 +119,8 @@ def create_app(db_path=None):
             "index.html",
             items=item_list,
             total_count=len(item_list),
+            undo_count=len(undo_stack),
+            top_deleted=undo_stack.peek(),
         )
 
     @app.route("/report", methods=["GET", "POST"])
@@ -223,14 +250,51 @@ def create_app(db_path=None):
 
     @app.route("/items/<item_id>/delete", methods=["POST"])
     def delete_item(item_id):
-        """F1: Delete an item from the linked list and remove it from SQLite."""
+        """F1 & F6: Delete an item, push snapshot onto UndoStack, and update indexes."""
         deleted = item_list.delete_by_id(item_id)
         if deleted is None:
             flash(f"Item {item_id} was not found.", "error")
         else:
             unindex_item(item_id, deleted["item_name"], deleted["category"])
+            snapshot = {
+                "id": deleted["id"],
+                "item_name": deleted["item_name"],
+                "category": deleted["category"],
+                "description": deleted["description"],
+                "location": deleted["location"],
+                "date": deleted["date"],
+                "report_type": deleted["report_type"],
+                "status": deleted["status"],
+            }
+            stack_seq = db.push_deleted_item_db(snapshot, active_db_path)
+            snapshot["stack_seq"] = stack_seq
+            undo_stack.push(snapshot)
             db.delete_item(item_id, active_db_path)
-            flash(f"Item {item_id} ({deleted['item_name']}) deleted.", "success")
+            flash(
+                f"Item {item_id} ({deleted['item_name']}) deleted. You can undo this from the stack.",
+                "success",
+            )
+        return redirect(url_for("index"))
+
+    @app.route("/undo", methods=["POST"])
+    def undo_delete():
+        """F6: Pop the most recently deleted item from UndoStack and rebuild indexes."""
+        snapshot = undo_stack.pop()
+        if snapshot is None:
+            flash("Nothing to undo — the delete stack is empty.", "error")
+            return redirect(url_for("index"))
+
+        stack_seq = snapshot.pop("stack_seq", None)
+        item_list.append(snapshot)
+        index_item(snapshot)
+        db.insert_item(snapshot, active_db_path)
+        if stack_seq is not None:
+            db.remove_deleted_item_db(stack_seq, active_db_path)
+
+        flash(
+            f"Restored deleted item {snapshot['id']} ({snapshot['item_name']}) and updated all indexes.",
+            "success",
+        )
         return redirect(url_for("index"))
 
     @app.route("/search")
@@ -340,6 +404,189 @@ def create_app(db_path=None):
             suggestions=suggestions,
             candidates_checked=candidates_checked,
         )
+
+    @app.route("/claims", methods=["GET", "POST"])
+    def submit_claim():
+        """F5: Public page to submit a claim for an open found item into ClaimQueue."""
+        found_items = LinkedList()
+        for record in item_list:
+            if record["report_type"] == "found" and record["status"] != "returned":
+                found_items.append(record)
+
+        selected_item_id = request.args.get("item_id", "").strip()
+
+        if request.method == "POST":
+            item_id = request.form.get("item_id", "").strip()
+            claimant_alias = request.form.get("claimant_alias", "").strip()
+            proof_note = request.form.get("proof_note", "").strip()
+            selected_item_id = item_id
+
+            target_item = item_list.find_by_id(item_id)
+            if (
+                target_item is None
+                or target_item["report_type"] != "found"
+                or target_item["status"] == "returned"
+            ):
+                flash("Please choose a valid open found item to claim.", "error")
+                return render_template(
+                    "claims.html",
+                    found_items=found_items,
+                    selected_item_id=selected_item_id,
+                    pending_count=len(claim_queue),
+                    form_data=request.form,
+                ), 400
+
+            if not claimant_alias or not proof_note:
+                flash("Please enter a synthetic alias and proof note.", "error")
+                return render_template(
+                    "claims.html",
+                    found_items=found_items,
+                    selected_item_id=selected_item_id,
+                    pending_count=len(claim_queue),
+                    form_data=request.form,
+                ), 400
+
+            new_claim = {
+                "claim_id": next_claim_id(claim_queue, processed_claims),
+                "item_id": item_id,
+                "claimant_alias": claimant_alias,
+                "proof_note": proof_note,
+                "submitted_at": datetime.now().strftime("%Y-%m-%d %H:%M"),
+                "status": "pending",
+            }
+            claim_queue.enqueue(new_claim)
+            db.insert_claim(new_claim, active_db_path)
+
+            flash(
+                f"Claim {new_claim['claim_id']} submitted to the FIFO verification queue for {item_id}.",
+                "success",
+            )
+            return redirect(url_for("submit_claim"))
+
+        return render_template(
+            "claims.html",
+            found_items=found_items,
+            selected_item_id=selected_item_id,
+            pending_count=len(claim_queue),
+            form_data={},
+        )
+
+    @app.route("/reviewer/login", methods=["GET", "POST"])
+    def reviewer_login():
+        """Authenticate reviewer using REVIEWER_PASSWORD from environment variables."""
+        if session.get("is_reviewer"):
+            return redirect(url_for("reviewer_dashboard"))
+
+        env_configured = bool(os.environ.get("REVIEWER_PASSWORD", ""))
+
+        if request.method == "POST":
+            expected_password = os.environ.get("REVIEWER_PASSWORD", "")
+            entered_password = request.form.get("password", "")
+
+            if not expected_password:
+                flash(
+                    "REVIEWER_PASSWORD environment variable is not set on this server.",
+                    "error",
+                )
+                return render_template(
+                    "reviewer_login.html", env_configured=False
+                ), 503
+
+            if hmac.compare_digest(entered_password, expected_password):
+                session["is_reviewer"] = True
+                flash("Logged in as reviewer.", "success")
+                return redirect(url_for("reviewer_dashboard"))
+
+            flash("Invalid reviewer password.", "error")
+            return render_template(
+                "reviewer_login.html", env_configured=env_configured
+            ), 401
+
+        return render_template("reviewer_login.html", env_configured=env_configured)
+
+    @app.route("/reviewer/logout", methods=["POST"])
+    def reviewer_logout():
+        """Log out from the private reviewer session."""
+        session.pop("is_reviewer", None)
+        flash("Reviewer logged out.", "success")
+        return redirect(url_for("index"))
+
+    @app.route("/reviewer")
+    def reviewer_dashboard():
+        """F5: Private reviewer queue page (FIFO front claim + pending & history)."""
+        if not session.get("is_reviewer"):
+            return redirect(url_for("reviewer_login"))
+
+        front_claim = claim_queue.peek()
+        front_item = None
+        if front_claim is not None:
+            front_item = item_list.find_by_id(front_claim["item_id"])
+
+        return render_template(
+            "reviewer.html",
+            front_claim=front_claim,
+            front_item=front_item,
+            pending_claims=claim_queue,
+            pending_count=len(claim_queue),
+            processed_claims=processed_claims,
+            processed_count=len(processed_claims),
+        )
+
+    @app.route("/reviewer/process", methods=["POST"])
+    def process_next_claim():
+        """F5: Dequeue the front claim in FIFO order and approve or reject it."""
+        if not session.get("is_reviewer"):
+            return redirect(url_for("reviewer_login"))
+
+        decision = request.form.get("decision", "").strip().lower()
+        if decision not in ("approve", "reject"):
+            flash("Invalid reviewer action.", "error")
+            return redirect(url_for("reviewer_dashboard"))
+
+        claim = claim_queue.dequeue()
+        if claim is None:
+            flash("The claim queue is empty — no pending claims to process.", "error")
+            return redirect(url_for("reviewer_dashboard"))
+
+        target_item = item_list.find_by_id(claim["item_id"])
+
+        if decision == "approve":
+            if target_item is None:
+                claim["status"] = "rejected"
+                db.update_claim_status(claim["claim_id"], "rejected", active_db_path)
+                flash(
+                    f"Claim {claim['claim_id']} rejected because item {claim['item_id']} no longer exists.",
+                    "error",
+                )
+            elif target_item["status"] == "returned":
+                claim["status"] = "rejected"
+                db.update_claim_status(claim["claim_id"], "rejected", active_db_path)
+                flash(
+                    f"Claim {claim['claim_id']} rejected because item {claim['item_id']} is already returned.",
+                    "error",
+                )
+            else:
+                claim["status"] = "approved"
+                db.update_claim_status(claim["claim_id"], "approved", active_db_path)
+                item_list.update_by_id(target_item["id"], {"status": "returned"})
+                db.update_item(target_item, active_db_path)
+                unindex_found_item(
+                    found_category_table, target_item["category"], target_item["id"]
+                )
+                flash(
+                    f"Claim {claim['claim_id']} approved. Item {target_item['id']} is now marked returned.",
+                    "success",
+                )
+        else:
+            claim["status"] = "rejected"
+            db.update_claim_status(claim["claim_id"], "rejected", active_db_path)
+            flash(
+                f"Claim {claim['claim_id']} rejected. Item {claim['item_id']} remains open.",
+                "success",
+            )
+
+        processed_claims.append(claim)
+        return redirect(url_for("reviewer_dashboard"))
 
     return app
 

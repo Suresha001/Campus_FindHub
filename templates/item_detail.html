@@ -39,6 +39,8 @@
     <a class="btn" href="{{ url_for('index') }}">Back to All Items</a>
     {% if item.report_type == 'lost' %}
         <a class="btn btn-primary" href="{{ url_for('match_suggestions', item_id=item.id) }}">Find Potential Matches</a>
+    {% elif item.report_type == 'found' and item.status != 'returned' %}
+        <a class="btn btn-primary" href="{{ url_for('submit_claim', item_id=item.id) }}">Submit Claim</a>
     {% endif %}
 </div>
 {% endblock %}

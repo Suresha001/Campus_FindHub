@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Reviewer Login — CampusFind{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 480px; margin: 0 auto;">
+    <h1>Reviewer Login (F5)</h1>
+    <p class="muted">Claim verification is private. Enter the reviewer password to inspect and process the FIFO claim queue.</p>
+
+    {% if not env_configured %}
+        <div class="notice-box">
+            <strong>Setup required:</strong> <code>REVIEWER_PASSWORD</code> is not set in the environment.
+            In PowerShell, run <code>$env:REVIEWER_PASSWORD = "your-password"</code> before starting Flask.
+        </div>
+    {% endif %}
+
+    <form method="post" class="form-grid">
+        <div class="form-group">
+            <label for="password">Reviewer Password</label>
+            <input id="password" name="password" type="password" required>
+        </div>
+        <div>
+            <button type="submit" class="btn btn-primary">Log In</button>
+            <a class="btn" href="{{ url_for('index') }}">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

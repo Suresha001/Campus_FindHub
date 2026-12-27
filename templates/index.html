@@ -6,9 +6,20 @@
     <div class="page-header">
         <div>
             <h1>Lost &amp; Found Items (Linked List)</h1>
-            <p class="muted">Showing <strong>{{ total_count }}</strong> active records stored in the custom LinkedList.</p>
+            <p class="muted">
+                Showing <strong>{{ total_count }}</strong> active records in LinkedList |
+                Undo Stack: <strong>{{ undo_count }}</strong> deleted item(s)
+                {% if top_deleted %} (latest: {{ top_deleted.id }} — {{ top_deleted.item_name }}){% endif %}.
+            </p>
         </div>
-        <a class="btn btn-primary" href="{{ url_for('report_item') }}">+ Report Item</a>
+        <div class="actions-cell">
+            <form class="inline-form" method="post" action="{{ url_for('undo_delete') }}">
+                <button type="submit" class="btn">
+                    Undo Last Delete ({{ undo_count }})
+                </button>
+            </form>
+            <a class="btn btn-primary" href="{{ url_for('report_item') }}">+ Report Item</a>
+        </div>
     </div>
 
     {% if total_count == 0 %}

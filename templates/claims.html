@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Submit Claim — CampusFind{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1>Submit a Claim for a Found Item (F5)</h1>
+    <p class="muted">
+        Claims are added to a custom <strong>FIFO ClaimQueue</strong>. A reviewer verifies claims privately
+        before any item status becomes <code>returned</code>.
+    </p>
+    <p class="muted">
+        Currently <strong>{{ pending_count }}</strong> pending claim(s) in the verification queue.
+    </p>
+
+    <form method="post" class="form-grid">
+        <div class="form-group">
+            <label for="item_id">Found Item</label>
+            <select id="item_id" name="item_id" required>
+                <option value="">-- Choose an open found item --</option>
+                {% for item in found_items %}
+                    <option value="{{ item.id }}" {% if selected_item_id == item.id %}selected{% endif %}>
+                        {{ item.id }} — {{ item.item_name }} ({{ item.location }}, {{ item.date }})
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="claimant_alias">Synthetic Claimant Alias</label>
+            <input id="claimant_alias" name="claimant_alias" type="text" value="{{ form_data.get('claimant_alias', '') }}" placeholder="e.g., Student-D401 (no real names or phone numbers)" required>
+        </div>
+
+        <div class="form-group">
+            <label for="proof_note">Verification / Proof Details (Private to Reviewer)</label>
+            <textarea id="proof_note" name="proof_note" rows="3" placeholder="Describe identifying marks, contents, or exact spot where lost" required>{{ form_data.get('proof_note', '') }}</textarea>
+        </div>
+
+        <div>
+            <button type="submit" class="btn btn-primary">Submit Claim to Queue</button>
+            <a class="btn" href="{{ url_for('index') }}">Back to Items</a>
+        </div>
+    </form>
+</div>
+{% endblock %}
