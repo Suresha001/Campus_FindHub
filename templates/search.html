@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block title %}Search Items — CampusFind{% endblock %}
+
+{% block content %}
+<div class="two-col">
+    <div class="card">
+        <h2>Linear Search (F2)</h2>
+        <p class="muted">Scans the LinkedList sequentially by item name or category.</p>
+
+        <form method="get" action="{{ url_for('search_items') }}" class="form-grid">
+            <input type="hidden" name="mode" value="linear">
+            <div class="form-group">
+                <label for="search_by">Search Field</label>
+                <select id="search_by" name="search_by">
+                    <option value="name" {% if search_by == 'name' %}selected{% endif %}>Item Name</option>
+                    <option value="category" {% if search_by == 'category' %}selected{% endif %}>Category</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="query">Keyword</label>
+                <input id="query" name="query" type="text" value="{{ linear_query }}" placeholder="e.g., Water Bottle or Electronics" required>
+            </div>
+            <div>
+                <button type="submit" class="btn btn-primary">Run Linear Search</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="card">
+        <h2>Hash Table Exact Lookup (F2)</h2>
+        <p class="muted">Exact lookup by Item ID or normalized Item Name using separate chaining.</p>
+        <p class="muted stats-line">
+            ID Table: {{ id_stats.size }} keys / {{ id_stats.capacity }} buckets ({{ id_stats.collisions }} collisions) |
+            Name Table: {{ name_stats.size }} keys / {{ name_stats.capacity }} buckets ({{ name_stats.collisions }} collisions)
+        </p>
+
+        <form method="get" action="{{ url_for('search_items') }}" class="form-grid">
+            <input type="hidden" name="mode" value="hash">
+            <div class="form-group">
+                <label for="lookup_by">Lookup Key</label>
+                <select id="lookup_by" name="lookup_by">
+                    <option value="id" {% if lookup_by == 'id' %}selected{% endif %}>Exact Item ID</option>
+                    <option value="name" {% if lookup_by == 'name' %}selected{% endif %}>Exact Normalized Name</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="hash_query">Exact Key</label>
+                <input id="hash_query" name="hash_query" type="text" value="{{ hash_query }}" placeholder="e.g., CF-001 or Blue Water Bottle" required>
+            </div>
+            <div>
+                <button type="submit" class="btn btn-primary">Run Hash Lookup</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% if linear_results is not none %}
+<div class="card">
+    <h2>Linear Search Results</h2>
+    <p class="muted">
+        Query: <strong>"{{ linear_query }}"</strong> ({{ search_by }}) —
+        Found <strong>{{ linear_results|length }}</strong> item(s) in <strong>{{ linear_comparisons }}</strong> comparison(s).
+    </p>
+    {% if linear_results|length == 0 %}
+        <p class="empty-msg">No items matched "{{ linear_query }}".</p>
+    {% else %}
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Item Name</th>
+                        <th>Category</th>
+                        <th>Location</th>
+                        <th>Date</th>
+                        <th>Type</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in linear_results %}
+                        <tr>
+                            <td><a href="{{ url_for('view_item', item_id=item.id) }}">{{ item.id }}</a></td>
+                            <td>{{ item.item_name }}</td>
+                            <td>{{ item.category }}</td>
+                            <td>{{ item.location }}</td>
+                            <td>{{ item.date }}</td>
+                            <td><span class="badge badge-{{ item.report_type }}">{{ item.report_type }}</span></td>
+                            <td><span class="badge badge-{{ item.status }}">{{ item.status }}</span></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+</div>
+{% endif %}
+
+{% if hash_results is not none %}
+<div class="card">
+    <h2>Hash Lookup Results</h2>
+    <p class="muted">
+        Key: <strong>"{{ hash_query }}"</strong> ({{ lookup_by }}) —
+        Bucket #<strong>{{ hash_bucket }}</strong>,
+        <strong>{{ hash_comparisons }}</strong> chain comparison(s),
+        Found <strong>{{ hash_results|length }}</strong> item(s).
+    </p>
+    {% if hash_results|length == 0 %}
+        <p class="empty-msg">Key "{{ hash_query }}" was not found in the hash table (missing key handled cleanly).</p>
+    {% else %}
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Item Name</th>
+                        <th>Category</th>
+                        <th>Location</th>
+                        <th>Date</th>
+                        <th>Type</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in hash_results %}
+                        <tr>
+                            <td><a href="{{ url_for('view_item', item_id=item.id) }}">{{ item.id }}</a></td>
+                            <td>{{ item.item_name }}</td>
+                            <td>{{ item.category }}</td>
+                            <td>{{ item.location }}</td>
+                            <td>{{ item.date }}</td>
+                            <td><span class="badge badge-{{ item.report_type }}">{{ item.report_type }}</span></td>
+                            <td><span class="badge badge-{{ item.status }}">{{ item.status }}</span></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+</div>
+{% endif %}
+{% endblock %}

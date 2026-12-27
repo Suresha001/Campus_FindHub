@@ -10,7 +10,14 @@ from flask import Flask, flash, redirect, render_template, request, url_for
 
 import db
 import seed
+from dsa.hash_table import HashTable, normalize_key
 from dsa.linked_list import LinkedList
+from dsa.search import (
+    hash_lookup_by_id,
+    hash_lookup_by_name,
+    linear_search,
+    normalize_id,
+)
 
 
 CATEGORIES = [
@@ -37,18 +44,36 @@ def create_app(db_path=None):
 
     # F1: Custom Linked List holding all active lost and found records
     item_list = LinkedList()
+    # F2: Custom Hash Tables for exact lookup by ID and normalized name
+    id_table = HashTable(capacity=31)
+    name_table = HashTable(capacity=31)
+
+    def index_item(item):
+        """Insert a single item into both F2 hash table indexes."""
+        id_table.put(normalize_id(item["id"]), item)
+        name_table.add_item(normalize_key(item["item_name"]), item)
+
+    def unindex_item(item_id, item_name):
+        """Remove a single item from both F2 hash table indexes."""
+        id_table.delete(normalize_id(item_id))
+        name_table.remove_item(normalize_key(item_name), item_id)
 
     def rebuild_structures():
         """Reload all saved records from SQLite into the custom DSA structures."""
         item_list.clear()
+        id_table.clear()
+        name_table.clear()
         for record in db.load_all_items(active_db_path):
             item_list.append(record)
+            index_item(record)
 
     rebuild_structures()
 
     # Store references on app.config for inspection and tests
     app.config["DB_PATH"] = active_db_path
     app.config["ITEM_LIST"] = item_list
+    app.config["ID_TABLE"] = id_table
+    app.config["NAME_TABLE"] = name_table
 
     @app.route("/")
     def index():
@@ -100,6 +125,7 @@ def create_app(db_path=None):
             }
 
             item_list.append(new_item)
+            index_item(new_item)
             db.insert_item(new_item, active_db_path)
             flash(f"Item {new_item['id']} ({new_item['item_name']}) added.", "success")
             return redirect(url_for("index"))
@@ -154,7 +180,13 @@ def create_app(db_path=None):
                 "report_type": report_type if report_type in REPORT_TYPES else item["report_type"],
             }
 
+            old_name = item["item_name"]
             updated = item_list.update_by_id(item_id, updated_fields)
+            # Update name hash index if name changed (and keep ID index synced)
+            if normalize_key(old_name) != normalize_key(updated["item_name"]):
+                name_table.remove_item(normalize_key(old_name), item_id)
+                name_table.add_item(normalize_key(updated["item_name"]), updated)
+            id_table.put(normalize_id(item_id), updated)
             db.update_item(updated, active_db_path)
             flash(f"Item {item_id} updated.", "success")
             return redirect(url_for("view_item", item_id=item_id))
@@ -173,9 +205,59 @@ def create_app(db_path=None):
         if deleted is None:
             flash(f"Item {item_id} was not found.", "error")
         else:
+            unindex_item(item_id, deleted["item_name"])
             db.delete_item(item_id, active_db_path)
             flash(f"Item {item_id} ({deleted['item_name']}) deleted.", "success")
         return redirect(url_for("index"))
+
+    @app.route("/search")
+    def search_items():
+        """F2: Linear search (name/category) and Hash Table exact lookup (ID/name)."""
+        mode = request.args.get("mode", "")
+
+        linear_query = request.args.get("query", "").strip()
+        search_by = request.args.get("search_by", "name")
+        linear_results = None
+        linear_comparisons = 0
+
+        hash_query = request.args.get("hash_query", "").strip()
+        lookup_by = request.args.get("lookup_by", "id")
+        hash_results = None
+        hash_comparisons = 0
+        hash_bucket = -1
+
+        if mode == "linear" and linear_query:
+            linear_results, linear_comparisons = linear_search(
+                item_list, linear_query, search_by=search_by
+            )
+        elif mode == "hash" and hash_query:
+            if lookup_by == "name":
+                hash_results, hash_comparisons, hash_bucket = hash_lookup_by_name(
+                    name_table, hash_query
+                )
+            else:
+                found_item, hash_comparisons, hash_bucket = hash_lookup_by_id(
+                    id_table, hash_query
+                )
+                hash_results = LinkedList()
+                if found_item is not None:
+                    hash_results.append(found_item)
+
+        return render_template(
+            "search.html",
+            mode=mode,
+            linear_query=linear_query,
+            search_by=search_by,
+            linear_results=linear_results,
+            linear_comparisons=linear_comparisons,
+            hash_query=hash_query,
+            lookup_by=lookup_by,
+            hash_results=hash_results,
+            hash_comparisons=hash_comparisons,
+            hash_bucket=hash_bucket,
+            id_stats={"size": id_table.size, "capacity": id_table.capacity, "collisions": id_table.collisions},
+            name_stats={"size": name_table.size, "capacity": name_table.capacity, "collisions": name_table.collisions},
+        )
 
     return app
 
