@@ -5,7 +5,7 @@ A simple campus lost-and-found web application built with **Python**, **Flask**,
 - **Live App:** https://campus-findhub.onrender.com
 - **Technical Report:** [CampusFind_Technical_Report/CampusFind_Technical_Report.pdf](CampusFind_Technical_Report/CampusFind_Technical_Report.pdf)
 - **Tech Stack:** Python, Flask, SQLite, HTML/CSS, pytest, Gunicorn, Render
-
+To sign_in to reviewer page needs reviewer  password and edits or deletes happens after sign_in
 ---
 
 ## Website Pages & How They Connect to F1–F7
