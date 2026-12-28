@@ -93,7 +93,7 @@ def test_f2_search_routes_and_index_sync(tmp_path, monkeypatch):
     res = client.get("/search?mode=linear&search_by=name&query=Water+Bottle")
     assert res.status_code == 200
     assert b"Blue Water Bottle" in res.data
-    assert b"56</strong> comparison(s)" in res.data
+    assert b"Found <strong>3</strong> item(s)." in res.data
 
     # Linear search by category
     res_cat = client.get("/search?mode=linear&search_by=category&query=Keys")
@@ -118,7 +118,7 @@ def test_f2_search_routes_and_index_sync(tmp_path, monkeypatch):
     # Hash lookup missing key
     res_miss = client.get("/search?mode=hash&lookup_by=id&hash_query=CF-999")
     assert res_miss.status_code == 200
-    assert b"missing key handled cleanly" in res_miss.data
+    assert b"No item found" in res_miss.data
 
     # Add -> Edit -> Delete keeps hash tables synced
     client.post(

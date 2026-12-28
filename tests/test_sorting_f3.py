@@ -71,10 +71,10 @@ def test_f3_sort_route(tmp_path):
 
     res_name = client.get("/sort?sort_by=name&order=asc")
     assert res_name.status_code == 200
-    assert b"Bubble Sort" in res_name.data
-    assert b"Insertion Sort" in res_name.data
-    assert b"Exact Match" in res_name.data
+    assert b"Sorted Records (by Name, ASC)" in res_name.data
+    assert res_name.data.index(b"Bicycle Lock Key") < res_name.data.index(b"Woolen Scarf")
 
     res_date = client.get("/sort?sort_by=date&order=desc")
     assert res_date.status_code == 200
     assert b"Sorted Records (by Date, DESC)" in res_date.data
+    assert res_date.data.index(b"2026-12-24") < res_date.data.index(b"2026-12-07")

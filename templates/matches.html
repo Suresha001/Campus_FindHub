@@ -40,14 +40,6 @@
         Date: <strong>{{ selected_lost.date }}</strong>
     </p>
 
-    <details class="tech-details">
-        <summary>Technical Details (DSA)</summary>
-        <p class="muted stats-line">
-            Category Hash Table lookup checked <strong>{{ candidates_checked }}</strong> found item(s) in the
-            <strong>"{{ selected_lost.category }}"</strong> bucket and filtered by name, location, and ±3 day window.
-        </p>
-    </details>
-
     {% if suggestions|length == 0 %}
         <p class="empty-msg">No potential matches found for {{ selected_lost.id }} ({{ selected_lost.item_name }}).</p>
     {% else %}

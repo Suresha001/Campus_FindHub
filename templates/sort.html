@@ -29,51 +29,6 @@
             <button type="submit" class="btn btn-primary">Apply Sort</button>
         </div>
     </form>
-
-    <details class="tech-details">
-        <summary>Technical Details (DSA) — Sorting Algorithm Comparison</summary>
-        <p class="muted stats-line">
-            Outputs Identical?
-            {% if outputs_match %}
-                <span class="badge badge-found">Yes — Exact Match</span>
-            {% else %}
-                <span class="badge badge-lost">No — Mismatch</span>
-            {% endif %}
-        </p>
-
-        <div class="table-wrap">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Algorithm</th>
-                        <th>Input Size</th>
-                        <th>Comparisons</th>
-                        <th>Swaps / Node Steps</th>
-                        <th>Execution Time (ms)</th>
-                        <th>Theoretical Time (Avg / Worst)</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td><strong>{{ bubble_res.algorithm }}</strong></td>
-                        <td>{{ total_count }}</td>
-                        <td>{{ bubble_res.comparisons }}</td>
-                        <td>{{ bubble_res.moves }} swaps</td>
-                        <td>{{ "%.4f"|format(bubble_res.elapsed_ms) }} ms</td>
-                        <td>O(n&sup2;) / O(n&sup2;)</td>
-                    </tr>
-                    <tr>
-                        <td><strong>{{ insertion_res.algorithm }}</strong></td>
-                        <td>{{ total_count }}</td>
-                        <td>{{ insertion_res.comparisons }}</td>
-                        <td>{{ insertion_res.moves }} traversals</td>
-                        <td>{{ "%.4f"|format(insertion_res.elapsed_ms) }} ms</td>
-                        <td>O(n&sup2;) / O(n&sup2;)</td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-    </details>
 </div>
 
 <div class="card">

@@ -60,7 +60,7 @@ def test_full_end_to_end_edge_cases(tmp_path, monkeypatch):
     assert b"No items matched" in lin_miss.data
 
     hash_miss = client.get("/search?mode=hash&lookup_by=id&hash_query=CF-9999")
-    assert b"missing key handled cleanly" in hash_miss.data
+    assert b"No item found" in hash_miss.data
 
     # 3. No-match case (F4)
     no_match = client.get("/matches?item_id=CF-056")

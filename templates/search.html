@@ -52,14 +52,6 @@
                 <button type="submit" class="btn btn-primary">Look Up Item</button>
             </div>
         </form>
-
-        <details class="tech-details">
-            <summary>Technical Details (DSA)</summary>
-            <p class="muted stats-line">
-                Hash Table — ID Index: <strong>{{ id_stats.size }}</strong> keys across <strong>{{ id_stats.capacity }}</strong> buckets (<strong>{{ id_stats.collisions }}</strong> collisions) |
-                Name Index: <strong>{{ name_stats.size }}</strong> keys across <strong>{{ name_stats.capacity }}</strong> buckets (<strong>{{ name_stats.collisions }}</strong> collisions).
-            </p>
-        </details>
     </div>
 </div>
 
@@ -70,13 +62,6 @@
         Showing matches for <strong>"{{ linear_query }}"</strong> ({{ search_by }}) —
         Found <strong>{{ linear_results|length }}</strong> item(s).
     </p>
-
-    <details class="tech-details">
-        <summary>Technical Details (DSA)</summary>
-        <p class="muted stats-line">
-            Linear Search scanned the LinkedList in <strong>{{ linear_comparisons }}</strong> comparison(s).
-        </p>
-    </details>
 
     {% if linear_results|length == 0 %}
         <p class="empty-msg">No items matched "{{ linear_query }}".</p>
@@ -131,15 +116,8 @@
         Found <strong>{{ hash_results|length }}</strong> item(s).
     </p>
 
-    <details class="tech-details">
-        <summary>Technical Details (DSA)</summary>
-        <p class="muted stats-line">
-            Hash Table inspected bucket #<strong>{{ hash_bucket }}</strong> with <strong>{{ hash_comparisons }}</strong> chain comparison(s).
-        </p>
-    </details>
-
     {% if hash_results|length == 0 %}
-        <p class="empty-msg">Key "{{ hash_query }}" was not found in the hash table (missing key handled cleanly).</p>
+        <p class="empty-msg">No item found for "{{ hash_query }}".</p>
     {% else %}
         <div class="table-wrap">
             <table>
