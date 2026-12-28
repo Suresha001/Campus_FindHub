@@ -77,7 +77,8 @@ def test_matching_rules_and_no_match_case():
     assert len(no_suggestions) == 0
 
 
-def test_f4_matches_route_and_sync(tmp_path):
+def test_f4_matches_route_and_sync(tmp_path, monkeypatch):
+    monkeypatch.setenv("REVIEWER_PASSWORD", "f4-reviewer-pass")
     test_db = str(tmp_path / "f4_matches.db")
     flask_app = create_app(test_db)
     client = flask_app.test_client()
@@ -111,7 +112,8 @@ def test_f4_matches_route_and_sync(tmp_path):
     assert b"CF-009" in post_res.data
     assert b"Similar name" in post_res.data
 
-    # Deleting found item CF-009 removes it from category hash table
+    # Deleting found item CF-009 (as reviewer) removes it from category hash table
+    client.post("/reviewer/login", data={"password": "f4-reviewer-pass"})
     client.post("/items/CF-009/delete")
     electronics_found = flask_app.config["FOUND_CATEGORY_TABLE"].get_all("electronics")
     assert electronics_found.find_by_id("CF-009") is None

@@ -67,11 +67,29 @@ def test_full_end_to_end_edge_cases(tmp_path, monkeypatch):
     assert b"No potential matches found" in no_match.data
     assert b"not proof of ownership" in no_match.data
 
-    # 4. Empty stack undo (F6)
+    # 4. Public Browse page notice & protection of edit/delete/undo
+    browse = client.get("/")
+    assert b"Editing, deleting, undo and claim review need reviewer sign-in on the Reviewer page." in browse.data
+    assert b"Reviewer Sign In" in browse.data
+    assert b"Undo Last Delete" not in browse.data
+    assert b"Claim this item" in browse.data
+
+    assert client.get("/items/CF-019/edit", follow_redirects=False).status_code == 302
+    assert client.post("/items/CF-019/delete", follow_redirects=False).status_code == 302
+    assert client.post("/undo", follow_redirects=False).status_code == 302
+
+    # Sign in as reviewer for management actions + claim queue
+    client.post("/reviewer/login", data={"password": "audit-pass-123"})
+
+    auth_browse = client.get("/")
+    assert b"Undo Last Delete" in auth_browse.data
+    assert b"Reviewer Sign In" not in auth_browse.data
+
+    # 5. Empty stack undo (F6)
     empty_undo = client.post("/undo", follow_redirects=True)
     assert b"delete stack is empty" in empty_undo.data
 
-    # 5. Delete found item & undo restores all indexes including FOUND_CATEGORY_TABLE
+    # 6. Delete found item & undo restores all indexes including FOUND_CATEGORY_TABLE
     client.post("/items/CF-019/delete")
     assert flask_app.config["ID_TABLE"].get("CF-019") is None
     assert (
@@ -90,10 +108,7 @@ def test_full_end_to_end_edge_cases(tmp_path, monkeypatch):
         is not None
     )
 
-    # 6. Reviewer login protection + logout + empty queue handling (F5)
-    assert client.post("/reviewer/process", data={"decision": "approve"}).status_code == 302
-
-    client.post("/reviewer/login", data={"password": "audit-pass-123"})
+    # 7. Reviewer claim queue + logout + empty queue handling (F5)
     # Drain the 3 seeded claims in FIFO order
     client.post("/reviewer/process", data={"decision": "reject"})
     client.post("/reviewer/process", data={"decision": "approve"})
@@ -106,6 +121,8 @@ def test_full_end_to_end_edge_cases(tmp_path, monkeypatch):
     )
     assert b"claim queue is empty" in empty_q.data
 
-    # Logout blocks access to /reviewer again
+    # Logout blocks access to /reviewer and management routes again
     client.post("/reviewer/logout")
     assert client.get("/reviewer", follow_redirects=False).status_code == 302
+    assert client.post("/reviewer/process", data={"decision": "approve"}).status_code == 302
+    assert client.post("/items/CF-001/delete", follow_redirects=False).status_code == 302

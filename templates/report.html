@@ -1,54 +1,58 @@
 {% extends "base.html" %}
-{% block title %}Report Item — CampusFind{% endblock %}
+{% block title %}Report a Lost or Found Item — CampusFind{% endblock %}
 
 {% block content %}
 <div class="card">
-    <h1>Report Lost or Found Item</h1>
-    <p class="muted">Adds a new record to the custom LinkedList and saves it to SQLite.</p>
+    <h1>Report a Lost or Found Item</h1>
+    <p class="muted">Share basic item details so students and campus staff can search, match, or submit a claim.</p>
 
     <form method="post" class="form-grid">
-        <div class="form-group">
-            <label for="report_type">Report Type</label>
-            <select id="report_type" name="report_type" required>
-                {% for rtype in report_types %}
-                    <option value="{{ rtype }}" {% if form_data.get('report_type') == rtype %}selected{% endif %}>
-                        {{ rtype|capitalize }}
-                    </option>
-                {% endfor %}
-            </select>
+        <div class="form-row">
+            <div class="form-group">
+                <label for="report_type">Report Type</label>
+                <select id="report_type" name="report_type" required>
+                    {% for rtype in report_types %}
+                        <option value="{{ rtype }}" {% if form_data.get('report_type') == rtype %}selected{% endif %}>
+                            {{ rtype|capitalize }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="category">Category</label>
+                <select id="category" name="category" required>
+                    {% for cat in categories %}
+                        <option value="{{ cat }}" {% if form_data.get('category') == cat %}selected{% endif %}>{{ cat }}</option>
+                    {% endfor %}
+                </select>
+            </div>
         </div>
 
         <div class="form-group">
             <label for="item_name">Item Name</label>
-            <input id="item_name" name="item_name" type="text" value="{{ form_data.get('item_name', '') }}" placeholder="e.g., Blue Water Bottle" required>
+            <input id="item_name" name="item_name" type="text" value="{{ form_data.get('item_name', '') }}" placeholder="e.g., Blue HydroFlask Water Bottle" required>
         </div>
 
-        <div class="form-group">
-            <label for="category">Category</label>
-            <select id="category" name="category" required>
-                {% for cat in categories %}
-                    <option value="{{ cat }}" {% if form_data.get('category') == cat %}selected{% endif %}>{{ cat }}</option>
-                {% endfor %}
-            </select>
-        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label for="location">Campus Location</label>
+                <input id="location" name="location" type="text" value="{{ form_data.get('location', '') }}" placeholder="e.g., Main Library, 2nd Floor" required>
+            </div>
 
-        <div class="form-group">
-            <label for="location">Location</label>
-            <input id="location" name="location" type="text" value="{{ form_data.get('location', '') }}" placeholder="e.g., Main Library" required>
-        </div>
-
-        <div class="form-group">
-            <label for="date">Date</label>
-            <input id="date" name="date" type="date" value="{{ form_data.get('date', '') }}" required>
+            <div class="form-group">
+                <label for="date">Date Lost or Found</label>
+                <input id="date" name="date" type="date" value="{{ form_data.get('date', '') }}" required>
+            </div>
         </div>
 
         <div class="form-group">
             <label for="description">Description</label>
-            <textarea id="description" name="description" rows="3" placeholder="Short non-personal description (color, brand, etc.)" required>{{ form_data.get('description', '') }}</textarea>
+            <textarea id="description" name="description" rows="3" placeholder="Helpful non-personal details (color, brand, stickers, or condition)" required>{{ form_data.get('description', '') }}</textarea>
         </div>
 
-        <div>
-            <button type="submit" class="btn btn-primary">Submit Item</button>
+        <div class="actions-cell">
+            <button type="submit" class="btn btn-primary">Submit Report</button>
             <a href="{{ url_for('index') }}" class="btn">Cancel</a>
         </div>
     </form>

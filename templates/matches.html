@@ -1,22 +1,21 @@
 {% extends "base.html" %}
-{% block title %}Potential Matches — CampusFind{% endblock %}
+{% block title %}Smart Matches — CampusFind{% endblock %}
 
 {% block content %}
 <div class="card">
-    <h1>Potential Match Suggestions (F4)</h1>
+    <h1>Potential Lost &amp; Found Matches</h1>
     <p class="muted">
-        Found items are indexed by category in a custom HashTable. Select a lost item to filter
-        same-category found items by similar name, location, or date.
+        Select a lost item below to check found items in the same category with a similar name, location, or date.
     </p>
 
     <div class="notice-box">
-        <strong>Important:</strong> Suggested matches are rule-based hints only.
-        <strong>A suggestion is not proof of ownership</strong> — a reviewer must verify claims before returning an item.
+        <strong>Please note:</strong> Suggested matches are helpful hints only.
+        <strong>A suggestion is not proof of ownership</strong> — a campus reviewer verifies every claim before returning an item.
     </div>
 
     <form method="get" action="{{ url_for('match_suggestions') }}" class="inline-controls">
         <div class="form-group">
-            <label for="item_id">Select Lost Item</label>
+            <label for="item_id">Lost Item</label>
             <select id="item_id" name="item_id" required>
                 <option value="">-- Choose a lost item --</option>
                 {% for item in lost_items %}
@@ -34,16 +33,20 @@
 
 {% if selected_lost %}
 <div class="card">
-    <h2>Lost Item: {{ selected_lost.id }} — {{ selected_lost.item_name }}</h2>
+    <h2>Matches for {{ selected_lost.id }} — {{ selected_lost.item_name }}</h2>
     <p class="muted">
         Category: <strong>{{ selected_lost.category }}</strong> |
         Location: <strong>{{ selected_lost.location }}</strong> |
         Date: <strong>{{ selected_lost.date }}</strong>
     </p>
-    <p class="muted">
-        Checked <strong>{{ candidates_checked }}</strong> found item(s) in the
-        <strong>"{{ selected_lost.category }}"</strong> hash bucket.
-    </p>
+
+    <details class="tech-details">
+        <summary>Technical Details (DSA)</summary>
+        <p class="muted stats-line">
+            Category Hash Table lookup checked <strong>{{ candidates_checked }}</strong> found item(s) in the
+            <strong>"{{ selected_lost.category }}"</strong> bucket and filtered by name, location, and ±3 day window.
+        </p>
+    </details>
 
     {% if suggestions|length == 0 %}
         <p class="empty-msg">No potential matches found for {{ selected_lost.id }} ({{ selected_lost.item_name }}).</p>
@@ -57,7 +60,7 @@
                         <th>Location</th>
                         <th>Date</th>
                         <th>Status</th>
-                        <th>Why Suggested</th>
+                        <th>Match Reason</th>
                         <th>Action</th>
                     </tr>
                 </thead>
@@ -72,7 +75,7 @@
                             <td>{{ suggestion.reasons_text }}</td>
                             <td class="actions-cell">
                                 <a class="btn btn-sm" href="{{ url_for('view_item', item_id=suggestion.item.id) }}">View</a>
-                                <a class="btn btn-sm btn-primary" href="{{ url_for('submit_claim', item_id=suggestion.item.id) }}">Claim</a>
+                                <a class="btn btn-sm btn-primary" href="{{ url_for('submit_claim', item_id=suggestion.item.id) }}">Claim this item</a>
                             </td>
                         </tr>
                     {% endfor %}

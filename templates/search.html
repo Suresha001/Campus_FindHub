@@ -1,16 +1,21 @@
 {% extends "base.html" %}
-{% block title %}Search Items — CampusFind{% endblock %}
+{% block title %}Search &amp; Lookup — CampusFind{% endblock %}
 
 {% block content %}
+<div class="card">
+    <h1>Search &amp; Lookup</h1>
+    <p class="muted">Search across campus listings by keyword or category, or look up a specific record directly by ID or exact name.</p>
+</div>
+
 <div class="two-col">
     <div class="card">
-        <h2>Linear Search (F2)</h2>
-        <p class="muted">Scans the LinkedList sequentially by item name or category.</p>
+        <h2>Search by Keyword or Category</h2>
+        <p class="muted">Find any listings whose name or category contains your search term.</p>
 
-        <form method="get" action="{{ url_for('search_items') }}" class="form-grid">
+        <form method="get" action="{{ url_for('search_items') }}" class="form-grid form-grid-stretch">
             <input type="hidden" name="mode" value="linear">
             <div class="form-group">
-                <label for="search_by">Search Field</label>
+                <label for="search_by">Search In</label>
                 <select id="search_by" name="search_by">
                     <option value="name" {% if search_by == 'name' %}selected{% endif %}>Item Name</option>
                     <option value="category" {% if search_by == 'category' %}selected{% endif %}>Category</option>
@@ -20,47 +25,59 @@
                 <label for="query">Keyword</label>
                 <input id="query" name="query" type="text" value="{{ linear_query }}" placeholder="e.g., Water Bottle or Electronics" required>
             </div>
-            <div>
-                <button type="submit" class="btn btn-primary">Run Linear Search</button>
+            <div class="form-actions-bottom">
+                <button type="submit" class="btn btn-primary">Search Items</button>
             </div>
         </form>
     </div>
 
     <div class="card">
-        <h2>Hash Table Exact Lookup (F2)</h2>
-        <p class="muted">Exact lookup by Item ID or normalized Item Name using separate chaining.</p>
-        <p class="muted stats-line">
-            ID Table: {{ id_stats.size }} keys / {{ id_stats.capacity }} buckets ({{ id_stats.collisions }} collisions) |
-            Name Table: {{ name_stats.size }} keys / {{ name_stats.capacity }} buckets ({{ name_stats.collisions }} collisions)
-        </p>
+        <h2>Quick Record Lookup</h2>
+        <p class="muted">Jump directly to a record using an exact Item ID or exact item name.</p>
 
-        <form method="get" action="{{ url_for('search_items') }}" class="form-grid">
+        <form method="get" action="{{ url_for('search_items') }}" class="form-grid form-grid-stretch">
             <input type="hidden" name="mode" value="hash">
             <div class="form-group">
-                <label for="lookup_by">Lookup Key</label>
+                <label for="lookup_by">Lookup By</label>
                 <select id="lookup_by" name="lookup_by">
                     <option value="id" {% if lookup_by == 'id' %}selected{% endif %}>Exact Item ID</option>
                     <option value="name" {% if lookup_by == 'name' %}selected{% endif %}>Exact Normalized Name</option>
                 </select>
             </div>
             <div class="form-group">
-                <label for="hash_query">Exact Key</label>
+                <label for="hash_query">Exact ID or Name</label>
                 <input id="hash_query" name="hash_query" type="text" value="{{ hash_query }}" placeholder="e.g., CF-001 or Blue Water Bottle" required>
             </div>
-            <div>
-                <button type="submit" class="btn btn-primary">Run Hash Lookup</button>
+            <div class="form-actions-bottom">
+                <button type="submit" class="btn btn-primary">Look Up Item</button>
             </div>
         </form>
+
+        <details class="tech-details">
+            <summary>Technical Details (DSA)</summary>
+            <p class="muted stats-line">
+                Hash Table — ID Index: <strong>{{ id_stats.size }}</strong> keys across <strong>{{ id_stats.capacity }}</strong> buckets (<strong>{{ id_stats.collisions }}</strong> collisions) |
+                Name Index: <strong>{{ name_stats.size }}</strong> keys across <strong>{{ name_stats.capacity }}</strong> buckets (<strong>{{ name_stats.collisions }}</strong> collisions).
+            </p>
+        </details>
     </div>
 </div>
 
 {% if linear_results is not none %}
 <div class="card">
-    <h2>Linear Search Results</h2>
+    <h2>Search Results</h2>
     <p class="muted">
-        Query: <strong>"{{ linear_query }}"</strong> ({{ search_by }}) —
-        Found <strong>{{ linear_results|length }}</strong> item(s) in <strong>{{ linear_comparisons }}</strong> comparison(s).
+        Showing matches for <strong>"{{ linear_query }}"</strong> ({{ search_by }}) —
+        Found <strong>{{ linear_results|length }}</strong> item(s).
     </p>
+
+    <details class="tech-details">
+        <summary>Technical Details (DSA)</summary>
+        <p class="muted stats-line">
+            Linear Search scanned the LinkedList in <strong>{{ linear_comparisons }}</strong> comparison(s).
+        </p>
+    </details>
+
     {% if linear_results|length == 0 %}
         <p class="empty-msg">No items matched "{{ linear_query }}".</p>
     {% else %}
@@ -75,6 +92,7 @@
                         <th>Date</th>
                         <th>Type</th>
                         <th>Status</th>
+                        <th>Action</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -87,6 +105,15 @@
                             <td>{{ item.date }}</td>
                             <td><span class="badge badge-{{ item.report_type }}">{{ item.report_type }}</span></td>
                             <td><span class="badge badge-{{ item.status }}">{{ item.status }}</span></td>
+                            <td class="actions-cell">
+                                {% if item.report_type == 'found' and item.status != 'returned' %}
+                                    <a class="btn btn-sm btn-primary" href="{{ url_for('submit_claim', item_id=item.id) }}">Claim this item</a>
+                                {% elif item.report_type == 'lost' and item.status != 'returned' %}
+                                    <a class="btn btn-sm" href="{{ url_for('match_suggestions', item_id=item.id) }}">Smart Matches</a>
+                                {% else %}
+                                    <span class="muted">Returned</span>
+                                {% endif %}
+                            </td>
                         </tr>
                     {% endfor %}
                 </tbody>
@@ -98,13 +125,19 @@
 
 {% if hash_results is not none %}
 <div class="card">
-    <h2>Hash Lookup Results</h2>
+    <h2>Quick Lookup Results</h2>
     <p class="muted">
         Key: <strong>"{{ hash_query }}"</strong> ({{ lookup_by }}) —
-        Bucket #<strong>{{ hash_bucket }}</strong>,
-        <strong>{{ hash_comparisons }}</strong> chain comparison(s),
         Found <strong>{{ hash_results|length }}</strong> item(s).
     </p>
+
+    <details class="tech-details">
+        <summary>Technical Details (DSA)</summary>
+        <p class="muted stats-line">
+            Hash Table inspected bucket #<strong>{{ hash_bucket }}</strong> with <strong>{{ hash_comparisons }}</strong> chain comparison(s).
+        </p>
+    </details>
+
     {% if hash_results|length == 0 %}
         <p class="empty-msg">Key "{{ hash_query }}" was not found in the hash table (missing key handled cleanly).</p>
     {% else %}
@@ -119,6 +152,7 @@
                         <th>Date</th>
                         <th>Type</th>
                         <th>Status</th>
+                        <th>Action</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -131,6 +165,15 @@
                             <td>{{ item.date }}</td>
                             <td><span class="badge badge-{{ item.report_type }}">{{ item.report_type }}</span></td>
                             <td><span class="badge badge-{{ item.status }}">{{ item.status }}</span></td>
+                            <td class="actions-cell">
+                                {% if item.report_type == 'found' and item.status != 'returned' %}
+                                    <a class="btn btn-sm btn-primary" href="{{ url_for('submit_claim', item_id=item.id) }}">Claim this item</a>
+                                {% elif item.report_type == 'lost' and item.status != 'returned' %}
+                                    <a class="btn btn-sm" href="{{ url_for('match_suggestions', item_id=item.id) }}">Smart Matches</a>
+                                {% else %}
+                                    <span class="muted">Returned</span>
+                                {% endif %}
+                            </td>
                         </tr>
                     {% endfor %}
                 </tbody>

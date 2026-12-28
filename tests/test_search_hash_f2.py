@@ -83,7 +83,8 @@ def test_linear_search_and_hash_lookup_functions():
     assert len(missing_names) == 0
 
 
-def test_f2_search_routes_and_index_sync(tmp_path):
+def test_f2_search_routes_and_index_sync(tmp_path, monkeypatch):
+    monkeypatch.setenv("REVIEWER_PASSWORD", "f2-reviewer-pass")
     test_db = str(tmp_path / "f2_search.db")
     flask_app = create_app(test_db)
     client = flask_app.test_client()
@@ -133,6 +134,9 @@ def test_f2_search_routes_and_index_sync(tmp_path):
     )
     assert flask_app.config["ID_TABLE"].get("CF-057") is not None
     assert len(flask_app.config["NAME_TABLE"].get_all("bronze compass")) == 1
+
+    # Sign in as reviewer for edit and delete index synchronization
+    client.post("/reviewer/login", data={"password": "f2-reviewer-pass"})
 
     client.post(
         "/items/CF-057/edit",

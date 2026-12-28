@@ -1,25 +1,26 @@
 {% extends "base.html" %}
-{% block title %}Reviewer Claim Queue — CampusFind{% endblock %}
+{% block title %}Reviewer Queue — CampusFind{% endblock %}
 
 {% block content %}
 <div class="card">
     <div class="page-header">
         <div>
-            <h1>Reviewer Verification Queue (F5 — FIFO)</h1>
-            <p class="muted">
-                Pending in queue: <strong>{{ pending_count }}</strong> |
+            <h1>Reviewer Verification Queue</h1>
+            <p class="muted">Verify pending claims in the order they were submitted before marking an item as returned.</p>
+            <p class="muted stats-line">
+                Pending: <strong>{{ pending_count }}</strong> |
                 Processed: <strong>{{ processed_count }}</strong>
             </p>
         </div>
         <form class="inline-form" method="post" action="{{ url_for('reviewer_logout') }}">
-            <button type="submit" class="btn">Log Out</button>
+            <button type="submit" class="btn">Sign Out</button>
         </form>
     </div>
 
     {% if front_claim is none %}
         <p class="empty-msg">The claim queue is empty — no pending claims to verify.</p>
     {% else %}
-        <h2>Next Claim to Process (Queue Front)</h2>
+        <h2>Next Claim to Verify</h2>
         <dl class="detail-list">
             <dt>Claim ID</dt>
             <dd>{{ front_claim.claim_id }}</dd>
@@ -30,13 +31,13 @@
                 {% if front_item %} — {{ front_item.item_name }} ({{ front_item.location }}){% endif %}
             </dd>
 
-            <dt>Claimant Alias</dt>
+            <dt>Claimant</dt>
             <dd>{{ front_claim.claimant_alias }}</dd>
 
             <dt>Submitted At</dt>
             <dd>{{ front_claim.submitted_at }}</dd>
 
-            <dt>Proof Note</dt>
+            <dt>Proof of Ownership</dt>
             <dd>{{ front_claim.proof_note }}</dd>
         </dl>
 
@@ -51,12 +52,19 @@
             </form>
         </div>
     {% endif %}
+
+    <details class="tech-details">
+        <summary>Technical Details (DSA)</summary>
+        <p class="muted stats-line">
+            Claims are stored in a custom FIFO <code>ClaimQueue</code>: the oldest submitted claim is always verified first.
+        </p>
+    </details>
 </div>
 
 <div class="card">
-    <h2>Pending Queue Order (Front to Rear)</h2>
+    <h2>Pending Claims (Oldest to Newest)</h2>
     {% if pending_count == 0 %}
-        <p class="empty-msg">Queue is currently empty.</p>
+        <p class="empty-msg">No pending claims in the queue.</p>
     {% else %}
         <div class="table-wrap">
             <table>
@@ -65,7 +73,7 @@
                         <th>Position</th>
                         <th>Claim ID</th>
                         <th>Item ID</th>
-                        <th>Alias</th>
+                        <th>Claimant</th>
                         <th>Proof Note</th>
                         <th>Submitted</th>
                         <th>Status</th>
@@ -100,7 +108,7 @@
                     <tr>
                         <th>Claim ID</th>
                         <th>Item ID</th>
-                        <th>Alias</th>
+                        <th>Claimant</th>
                         <th>Proof Note</th>
                         <th>Submitted</th>
                         <th>Decision</th>

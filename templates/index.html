@@ -1,29 +1,41 @@
 {% extends "base.html" %}
-{% block title %}CampusFind — All Items{% endblock %}
+{% block title %}Browse Items — CampusFind{% endblock %}
 
 {% block content %}
 <div class="card">
+    {% if not session.get('is_reviewer') %}
+        <div class="notice-box notice-flex">
+            <span>Editing, deleting, undo and claim review need reviewer sign-in on the Reviewer page.</span>
+            <a class="btn btn-sm btn-primary" href="{{ url_for('reviewer_dashboard') }}">Reviewer Sign In</a>
+        </div>
+    {% endif %}
+
     <div class="page-header">
         <div>
-            <h1>Lost &amp; Found Items (Linked List)</h1>
+            <h1>Browse Campus Items</h1>
             <p class="muted">
-                Showing <strong>{{ total_count }}</strong> active records in LinkedList |
-                Undo Stack: <strong>{{ undo_count }}</strong> deleted item(s)
-                {% if top_deleted %} (latest: {{ top_deleted.id }} — {{ top_deleted.item_name }}){% endif %}.
+                View all active lost and found items reported across campus, or submit a claim if you recognize yours.
+            </p>
+            <p class="muted stats-line">
+                <strong>{{ total_count }}</strong> active listing(s)
+                {% if session.get('is_reviewer') %}
+                    | Recently deleted: <strong>{{ undo_count }}</strong> item(s) available to restore{% if top_deleted %} (latest: {{ top_deleted.id }} — {{ top_deleted.item_name }}){% endif %}
+                {% endif %}
             </p>
         </div>
-        <div class="actions-cell">
-            <form class="inline-form" method="post" action="{{ url_for('undo_delete') }}">
-                <button type="submit" class="btn">
-                    Undo Last Delete ({{ undo_count }})
-                </button>
-            </form>
-            <a class="btn btn-primary" href="{{ url_for('report_item') }}">+ Report Item</a>
-        </div>
+        {% if session.get('is_reviewer') %}
+            <div class="actions-cell">
+                <form class="inline-form" method="post" action="{{ url_for('undo_delete') }}">
+                    <button type="submit" class="btn">
+                        Undo Last Delete ({{ undo_count }})
+                    </button>
+                </form>
+            </div>
+        {% endif %}
     </div>
 
     {% if total_count == 0 %}
-        <p class="muted">No active item records yet.</p>
+        <p class="empty-msg">No active lost or found listings yet. Click "Report Item" to add one.</p>
     {% else %}
         <div class="table-wrap">
             <table>
@@ -50,11 +62,20 @@
                             <td><span class="badge badge-{{ item.report_type }}">{{ item.report_type }}</span></td>
                             <td><span class="badge badge-{{ item.status }}">{{ item.status }}</span></td>
                             <td class="actions-cell">
-                                <a class="btn btn-sm" href="{{ url_for('view_item', item_id=item.id) }}">View</a>
-                                <a class="btn btn-sm" href="{{ url_for('edit_item', item_id=item.id) }}">Edit</a>
-                                <form class="inline-form" method="post" action="{{ url_for('delete_item', item_id=item.id) }}" onsubmit="return confirm('Delete {{ item.id }}?');">
-                                    <button type="submit" class="btn btn-sm btn-danger">Delete</button>
-                                </form>
+                                {% if item.report_type == 'found' and item.status != 'returned' %}
+                                    <a class="btn btn-sm btn-primary" href="{{ url_for('submit_claim', item_id=item.id) }}">Claim this item</a>
+                                {% elif item.report_type == 'lost' and item.status != 'returned' %}
+                                    <a class="btn btn-sm" href="{{ url_for('match_suggestions', item_id=item.id) }}">Smart Matches</a>
+                                {% else %}
+                                    <span class="muted">Returned</span>
+                                {% endif %}
+
+                                {% if session.get('is_reviewer') %}
+                                    <a class="btn btn-sm" href="{{ url_for('edit_item', item_id=item.id) }}">Edit</a>
+                                    <form class="inline-form" method="post" action="{{ url_for('delete_item', item_id=item.id) }}" onsubmit="return confirm('Delete {{ item.id }}?');">
+                                        <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                                    </form>
+                                {% endif %}
                             </td>
                         </tr>
                     {% endfor %}

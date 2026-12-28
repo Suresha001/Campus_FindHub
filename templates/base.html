@@ -3,22 +3,25 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}CampusFind{% endblock %}</title>
+    <title>{% block title %}CampusFind — Campus Lost &amp; Found Portal{% endblock %}</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
     <header class="site-header">
         <div class="container header-inner">
-            <a class="brand" href="{{ url_for('index') }}">CampusFind</a>
+            <a class="brand" href="{{ url_for('index') }}">
+                <span class="brand-title">CampusFind</span>
+                <span class="brand-subtitle">Campus Lost &amp; Found Portal</span>
+            </a>
             <nav class="nav-links">
-                <a href="{{ url_for('index') }}">All Items</a>
-                <a href="{{ url_for('search_items') }}">Search</a>
-                <a href="{{ url_for('sort_items') }}">Sort &amp; Compare</a>
-                <a href="{{ url_for('match_suggestions') }}">Matches</a>
-                <a href="{{ url_for('submit_claim') }}">Claims</a>
-                <a href="{{ url_for('reviewer_dashboard') }}">Reviewer</a>
-                <a href="{{ url_for('performance_view') }}">Performance</a>
-                <a href="{{ url_for('report_item') }}">Report Lost / Found</a>
+                <a href="{{ url_for('index') }}" class="{% if request.endpoint in ['index', 'view_item', 'edit_item'] %}active{% endif %}">Browse Items</a>
+                <a href="{{ url_for('search_items') }}" class="{% if request.endpoint == 'search_items' %}active{% endif %}">Search &amp; Lookup</a>
+                <a href="{{ url_for('sort_items') }}" class="{% if request.endpoint == 'sort_items' %}active{% endif %}">Sort Listings</a>
+                <a href="{{ url_for('match_suggestions') }}" class="{% if request.endpoint == 'match_suggestions' %}active{% endif %}">Smart Matches</a>
+                <a href="{{ url_for('submit_claim') }}" class="{% if request.endpoint == 'submit_claim' %}active{% endif %}">Claims &amp; Verification</a>
+                <a href="{{ url_for('reviewer_dashboard') }}" class="{% if request.endpoint in ['reviewer_dashboard', 'reviewer_login'] %}active{% endif %}">Reviewer Queue</a>
+                <a href="{{ url_for('performance_view') }}" class="{% if request.endpoint == 'performance_view' %}active{% endif %}">System Benchmarks</a>
+                <a href="{{ url_for('report_item') }}" class="nav-cta {% if request.endpoint == 'report_item' %}active{% endif %}">+ Report Item</a>
             </nav>
         </div>
     </header>

@@ -3,19 +3,33 @@
 
 {% block content %}
 <div class="card">
-    <h1>Edit Item {{ item.id }}</h1>
-    <p class="muted">Current status: <span class="badge badge-{{ item.status }}">{{ item.status }}</span></p>
+    <h1>Edit Campus Listing ({{ item.id }})</h1>
+    <p class="muted">
+        Update the details for this listing. Current status:
+        <span class="badge badge-{{ item.status }}">{{ item.status }}</span>
+    </p>
 
     <form method="post" class="form-grid">
-        <div class="form-group">
-            <label for="report_type">Report Type</label>
-            <select id="report_type" name="report_type" required>
-                {% for rtype in report_types %}
-                    <option value="{{ rtype }}" {% if item.report_type == rtype %}selected{% endif %}>
-                        {{ rtype|capitalize }}
-                    </option>
-                {% endfor %}
-            </select>
+        <div class="form-row">
+            <div class="form-group">
+                <label for="report_type">Report Type</label>
+                <select id="report_type" name="report_type" required>
+                    {% for rtype in report_types %}
+                        <option value="{{ rtype }}" {% if item.report_type == rtype %}selected{% endif %}>
+                            {{ rtype|capitalize }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="category">Category</label>
+                <select id="category" name="category" required>
+                    {% for cat in categories %}
+                        <option value="{{ cat }}" {% if item.category == cat %}selected{% endif %}>{{ cat }}</option>
+                    {% endfor %}
+                </select>
+            </div>
         </div>
 
         <div class="form-group">
@@ -23,23 +37,16 @@
             <input id="item_name" name="item_name" type="text" value="{{ item.item_name }}" required>
         </div>
 
-        <div class="form-group">
-            <label for="category">Category</label>
-            <select id="category" name="category" required>
-                {% for cat in categories %}
-                    <option value="{{ cat }}" {% if item.category == cat %}selected{% endif %}>{{ cat }}</option>
-                {% endfor %}
-            </select>
-        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label for="location">Campus Location</label>
+                <input id="location" name="location" type="text" value="{{ item.location }}" required>
+            </div>
 
-        <div class="form-group">
-            <label for="location">Location</label>
-            <input id="location" name="location" type="text" value="{{ item.location }}" required>
-        </div>
-
-        <div class="form-group">
-            <label for="date">Date</label>
-            <input id="date" name="date" type="date" value="{{ item.date }}" required>
+            <div class="form-group">
+                <label for="date">Date Lost or Found</label>
+                <input id="date" name="date" type="date" value="{{ item.date }}" required>
+            </div>
         </div>
 
         <div class="form-group">
@@ -47,7 +54,7 @@
             <textarea id="description" name="description" rows="3" required>{{ item.description }}</textarea>
         </div>
 
-        <div>
+        <div class="actions-cell">
             <button type="submit" class="btn btn-primary">Save Changes</button>
             <a href="{{ url_for('view_item', item_id=item.id) }}" class="btn">Cancel</a>
         </div>

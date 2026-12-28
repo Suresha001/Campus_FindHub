@@ -51,22 +51,25 @@ def test_linked_list_crud_operations():
     assert len(ll) == 0
 
 
-def test_f1_flask_routes_add_view_edit_delete(tmp_path):
+def test_f1_flask_routes_add_view_edit_delete(tmp_path, monkeypatch):
+    monkeypatch.setenv("REVIEWER_PASSWORD", "f1-reviewer-pass")
     test_db = str(tmp_path / "f1_routes.db")
     flask_app = create_app(test_db)
     client = flask_app.test_client()
 
-    # Home page shows auto-seeded records
+    # Home page shows auto-seeded records and reviewer notice when signed out
     home_res = client.get("/")
     assert home_res.status_code == 200
     assert b"CF-001" in home_res.data
+    assert b"Claim this item" in home_res.data
+    assert b"Undo Last Delete" not in home_res.data
     assert len(flask_app.config["ITEM_LIST"]) == 56
 
     # Invalid submit returns 400
     bad_res = client.post("/report", data={"item_name": ""})
     assert bad_res.status_code == 400
 
-    # Add a new item (CF-057)
+    # Add a new item (CF-057) without needing login
     add_res = client.post(
         "/report",
         data={
@@ -83,10 +86,27 @@ def test_f1_flask_routes_add_view_edit_delete(tmp_path):
     assert b"CF-057" in add_res.data
     assert b"Silver Pen" in add_res.data
 
-    # View item detail
+    # View item detail without needing login
     view_res = client.get("/items/CF-057")
     assert view_res.status_code == 200
     assert b"Metallic ballpoint pen" in view_res.data
+
+    # Unauthenticated edit and delete must redirect to reviewer login
+    unauth_edit = client.post(
+        "/items/CF-057/edit",
+        data={"item_name": "Hacked"},
+        follow_redirects=False,
+    )
+    assert unauth_edit.status_code == 302
+    assert "/reviewer/login" in unauth_edit.headers["Location"]
+
+    unauth_del = client.post("/items/CF-057/delete", follow_redirects=False)
+    assert unauth_del.status_code == 302
+    assert "/reviewer/login" in unauth_del.headers["Location"]
+    assert flask_app.config["ITEM_LIST"].find_by_id("CF-057") is not None
+
+    # Sign in as reviewer to edit and delete
+    client.post("/reviewer/login", data={"password": "f1-reviewer-pass"})
 
     # Edit item
     edit_res = client.post(
@@ -110,7 +130,7 @@ def test_f1_flask_routes_add_view_edit_delete(tmp_path):
     assert rebuilt_item is not None
     assert rebuilt_item["item_name"] == "Silver Fountain Pen"
 
-    # Delete item
+    # Delete item as reviewer
     del_res = client.post("/items/CF-057/delete", follow_redirects=True)
     assert del_res.status_code == 200
     assert flask_app.config["ITEM_LIST"].find_by_id("CF-057") is None

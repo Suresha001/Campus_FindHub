@@ -4,17 +4,22 @@
 {% block content %}
 <div class="card">
     <div class="page-header">
-        <h1>{{ item.item_name }} ({{ item.id }})</h1>
-        <div class="actions-cell">
-            <a class="btn" href="{{ url_for('edit_item', item_id=item.id) }}">Edit</a>
-            <form class="inline-form" method="post" action="{{ url_for('delete_item', item_id=item.id) }}" onsubmit="return confirm('Delete {{ item.id }}?');">
-                <button type="submit" class="btn btn-danger">Delete</button>
-            </form>
+        <div>
+            <h1>{{ item.item_name }} ({{ item.id }})</h1>
+            <p class="muted">Review full listing details below, or check matches and claim options.</p>
         </div>
+        {% if session.get('is_reviewer') %}
+            <div class="actions-cell">
+                <a class="btn" href="{{ url_for('edit_item', item_id=item.id) }}">Edit</a>
+                <form class="inline-form" method="post" action="{{ url_for('delete_item', item_id=item.id) }}" onsubmit="return confirm('Delete {{ item.id }}?');">
+                    <button type="submit" class="btn btn-danger">Delete</button>
+                </form>
+            </div>
+        {% endif %}
     </div>
 
     <dl class="detail-list">
-        <dt>ID</dt>
+        <dt>Item ID</dt>
         <dd>{{ item.id }}</dd>
 
         <dt>Report Type</dt>
@@ -36,11 +41,13 @@
         <dd>{{ item.description }}</dd>
     </dl>
 
-    <a class="btn" href="{{ url_for('index') }}">Back to All Items</a>
-    {% if item.report_type == 'lost' %}
-        <a class="btn btn-primary" href="{{ url_for('match_suggestions', item_id=item.id) }}">Find Potential Matches</a>
-    {% elif item.report_type == 'found' and item.status != 'returned' %}
-        <a class="btn btn-primary" href="{{ url_for('submit_claim', item_id=item.id) }}">Submit Claim</a>
-    {% endif %}
+    <div class="actions-cell">
+        <a class="btn" href="{{ url_for('index') }}">Back to Browse Items</a>
+        {% if item.report_type == 'lost' %}
+            <a class="btn btn-primary" href="{{ url_for('match_suggestions', item_id=item.id) }}">Find Smart Matches</a>
+        {% elif item.report_type == 'found' and item.status != 'returned' %}
+            <a class="btn btn-primary" href="{{ url_for('submit_claim', item_id=item.id) }}">Claim this item</a>
+        {% endif %}
+    </div>
 </div>
 {% endblock %}

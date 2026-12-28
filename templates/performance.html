@@ -1,17 +1,16 @@
 {% extends "base.html" %}
-{% block title %}Performance Comparison — CampusFind{% endblock %}
+{% block title %}System Benchmarks — CampusFind{% endblock %}
 
 {% block content %}
 <div class="card">
     <div class="page-header">
         <div>
-            <h1>Algorithm Performance Comparison (F7)</h1>
+            <h1>System Benchmarks</h1>
             <p class="muted">
-                Live measurements on synthetic datasets of <strong>50</strong>, <strong>100</strong>, and <strong>500</strong>
-                records (active app records: <strong>{{ active_count }}</strong>). Every run executes the custom DSA classes in <code>dsa/</code>.
+                Internal system diagnostics measuring search and sorting performance across <strong>50</strong>, <strong>100</strong>, and <strong>500</strong> synthetic records (active listings: <strong>{{ active_count }}</strong>).
             </p>
         </div>
-        <a class="btn btn-primary" href="{{ url_for('performance_view') }}">Re-run Live Benchmark</a>
+        <a class="btn btn-primary" href="{{ url_for('performance_view') }}">Re-run Benchmarks</a>
     </div>
 
     <div class="table-wrap">
@@ -43,8 +42,8 @@
 </div>
 
 <div class="card">
-    <h2>Theoretical Complexity Summary (All Core DSA Modules)</h2>
-    <p class="muted">Compares observed growth above against Big-O time and space expectations.</p>
+    <h2>Theoretical Complexity Summary</h2>
+    <p class="muted">Big-O best, average, worst, and space complexity for every core data structure and algorithm used in CampusFind.</p>
 
     <div class="table-wrap">
         <table>

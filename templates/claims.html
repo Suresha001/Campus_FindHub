@@ -1,17 +1,17 @@
 {% extends "base.html" %}
-{% block title %}Submit Claim — CampusFind{% endblock %}
+{% block title %}Claim this item — CampusFind{% endblock %}
 
 {% block content %}
 <div class="card">
-    <h1>Claim a Found Item</h1>
+    <h1>Claim this item</h1>
     <p class="muted">
-        A reviewer will check your claim before marking the item as returned.
+        Provide your details below to request a found item. A campus reviewer will verify ownership before marking it as returned.
     </p>
-    <p class="muted">
-        Currently <strong>{{ pending_count }}</strong> pending claim(s) in the verification queue.
+    <p class="muted stats-line">
+        Currently <strong>{{ pending_count }}</strong> pending claim(s) waiting for review.
     </p>
 
-    <form method="post" class="form-grid">
+    <form method="post" action="{{ url_for('submit_claim') }}" class="form-grid">
         <div class="form-group">
             <label for="item_id">Found Item</label>
             <select id="item_id" name="item_id" required>
@@ -25,18 +25,18 @@
         </div>
 
         <div class="form-group">
-            <label for="claimant_alias">Claimant ID</label>
+            <label for="claimant_alias">Your name</label>
             <input id="claimant_alias" name="claimant_alias" type="text" value="{{ form_data.get('claimant_alias', '') }}" placeholder="e.g., Student-D401" required>
         </div>
 
         <div class="form-group">
-            <label for="proof_note">Proof of Ownership</label>
+            <label for="proof_note">Proof of ownership</label>
             <textarea id="proof_note" name="proof_note" rows="3" placeholder="Describe unique marks or where you lost it" required>{{ form_data.get('proof_note', '') }}</textarea>
         </div>
 
-        <div>
-            <button type="submit" class="btn btn-primary">Submit Claim</button>
-            <a class="btn" href="{{ url_for('index') }}">Back to Items</a>
+        <div class="actions-cell">
+            <button type="submit" class="btn btn-primary">Send claim</button>
+            <a class="btn" href="{{ url_for('index') }}">Back to Browse Items</a>
         </div>
     </form>
 </div>

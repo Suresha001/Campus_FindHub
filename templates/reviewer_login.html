@@ -1,10 +1,10 @@
 {% extends "base.html" %}
-{% block title %}Reviewer Login — CampusFind{% endblock %}
+{% block title %}Reviewer Sign In — CampusFind{% endblock %}
 
 {% block content %}
-<div class="card" style="max-width: 480px; margin: 0 auto;">
-    <h1>Reviewer Login (F5)</h1>
-    <p class="muted">Claim verification is private. Enter the reviewer password to inspect and process the FIFO claim queue.</p>
+<div class="card card-narrow">
+    <h1>Reviewer Sign In</h1>
+    <p class="muted">Sign in with the campus reviewer password to verify queued claims and manage listings.</p>
 
     {% if not env_configured %}
         <div class="notice-box">
@@ -16,10 +16,10 @@
     <form method="post" class="form-grid">
         <div class="form-group">
             <label for="password">Reviewer Password</label>
-            <input id="password" name="password" type="password" required>
+            <input id="password" name="password" type="password" placeholder="Enter reviewer password" required>
         </div>
-        <div>
-            <button type="submit" class="btn btn-primary">Log In</button>
+        <div class="actions-cell">
+            <button type="submit" class="btn btn-primary">Sign In</button>
             <a class="btn" href="{{ url_for('index') }}">Cancel</a>
         </div>
     </form>

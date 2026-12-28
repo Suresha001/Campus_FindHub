@@ -113,6 +113,13 @@ def create_app(db_path=None):
     app.config["PROCESSED_CLAIMS"] = processed_claims
     app.config["UNDO_STACK"] = undo_stack
 
+    def _require_reviewer():
+        """Redirect unauthenticated visitors to reviewer login for management actions."""
+        if not session.get("is_reviewer"):
+            flash("Reviewer sign-in is required to edit, delete, or undo items.", "error")
+            return redirect(url_for("reviewer_login"))
+        return None
+
     @app.route("/")
     def index():
         """F1: Display all active item records from the custom linked list."""
@@ -197,6 +204,10 @@ def create_app(db_path=None):
     @app.route("/items/<item_id>/edit", methods=["GET", "POST"])
     def edit_item(item_id):
         """F1: Edit an existing item in the linked list and persist to SQLite."""
+        auth_redirect = _require_reviewer()
+        if auth_redirect is not None:
+            return auth_redirect
+
         item = item_list.find_by_id(item_id)
         if item is None:
             flash(f"Item {item_id} was not found.", "error")
@@ -252,6 +263,10 @@ def create_app(db_path=None):
     @app.route("/items/<item_id>/delete", methods=["POST"])
     def delete_item(item_id):
         """F1 & F6: Delete an item, push snapshot onto UndoStack, and update indexes."""
+        auth_redirect = _require_reviewer()
+        if auth_redirect is not None:
+            return auth_redirect
+
         deleted = item_list.delete_by_id(item_id)
         if deleted is None:
             flash(f"Item {item_id} was not found.", "error")
@@ -280,6 +295,10 @@ def create_app(db_path=None):
     @app.route("/undo", methods=["POST"])
     def undo_delete():
         """F6: Pop the most recently deleted item from UndoStack and rebuild indexes."""
+        auth_redirect = _require_reviewer()
+        if auth_redirect is not None:
+            return auth_redirect
+
         snapshot = undo_stack.pop()
         if snapshot is None:
             flash("Nothing to undo — the delete stack is empty.", "error")

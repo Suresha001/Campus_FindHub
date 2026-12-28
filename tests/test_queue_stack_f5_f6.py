@@ -64,6 +64,13 @@ def test_f5_claims_and_reviewer_workflow(tmp_path, monkeypatch):
     assert bad_login.status_code == 401
 
     # Submit a new claim on CF-019 (seeded already has CLM-001 and CLM-002 on CF-019)
+    claim_page = client.get("/claims?item_id=CF-019")
+    assert claim_page.status_code == 200
+    assert b"Claim this item" in claim_page.data
+    assert b"Your name" in claim_page.data
+    assert b"Proof of ownership" in claim_page.data
+    assert b"Send claim" in claim_page.data
+
     submit_res = client.post(
         "/claims",
         data={
@@ -120,10 +127,23 @@ def test_f5_claims_and_reviewer_workflow(tmp_path, monkeypatch):
     assert rebuilt_app.config["ITEM_LIST"].find_by_id("CF-019")["status"] == "returned"
 
 
-def test_f6_undo_delete_lifo_and_all_indexes(tmp_path):
+def test_f6_undo_delete_lifo_and_all_indexes(tmp_path, monkeypatch):
+    monkeypatch.setenv("REVIEWER_PASSWORD", "f6-reviewer-pass")
     test_db = str(tmp_path / "f6_undo.db")
     flask_app = create_app(test_db)
     client = flask_app.test_client()
+
+    # Unauthenticated delete and undo redirect to reviewer login
+    unauth_del = client.post("/items/CF-001/delete", follow_redirects=False)
+    assert unauth_del.status_code == 302
+    assert "/reviewer/login" in unauth_del.headers["Location"]
+
+    unauth_undo = client.post("/undo", follow_redirects=False)
+    assert unauth_undo.status_code == 302
+    assert "/reviewer/login" in unauth_undo.headers["Location"]
+
+    # Sign in as reviewer
+    client.post("/reviewer/login", data={"password": "f6-reviewer-pass"})
 
     # Empty undo stack handles cleanly
     empty_undo = client.post("/undo", follow_redirects=True)
@@ -156,6 +176,7 @@ def test_f6_undo_delete_lifo_and_all_indexes(tmp_path):
     assert len(rebuilt_app.config["UNDO_STACK"]) == 1
     assert rebuilt_app.config["UNDO_STACK"].peek()["id"] == "CF-001"
     rebuilt_client = rebuilt_app.test_client()
+    rebuilt_client.post("/reviewer/login", data={"password": "f6-reviewer-pass"})
     rebuilt_client.post("/undo")
     assert rebuilt_app.config["ITEM_LIST"].find_by_id("CF-001") is not None
     assert rebuilt_app.config["ID_TABLE"].get("CF-001") is not None

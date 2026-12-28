@@ -1,12 +1,11 @@
 {% extends "base.html" %}
-{% block title %}Sort &amp; Compare — CampusFind{% endblock %}
+{% block title %}Sort Listings — CampusFind{% endblock %}
 
 {% block content %}
 <div class="card">
-    <h1>Sort Items &amp; Compare Algorithms (F3)</h1>
+    <h1>Sort Campus Listings</h1>
     <p class="muted">
-        Runs custom <strong>Bubble Sort</strong> and <strong>Insertion Sort</strong> on identical copies of all
-        <strong>{{ total_count }}</strong> LinkedList records (without mutating the original list).
+        Order all <strong>{{ total_count }}</strong> active items alphabetically by name or chronologically by date.
     </p>
 
     <form method="get" action="{{ url_for('sort_items') }}" class="inline-controls">
@@ -27,54 +26,54 @@
         </div>
 
         <div>
-            <button type="submit" class="btn btn-primary">Sort &amp; Compare</button>
+            <button type="submit" class="btn btn-primary">Apply Sort</button>
         </div>
     </form>
-</div>
 
-<div class="card">
-    <h2>Algorithm Comparison on Same Input ({{ total_count }} items)</h2>
-    <p class="muted">
-        Outputs Identical?
-        {% if outputs_match %}
-            <span class="badge badge-found">Yes — Exact Match</span>
-        {% else %}
-            <span class="badge badge-lost">No — Mismatch</span>
-        {% endif %}
-    </p>
+    <details class="tech-details">
+        <summary>Technical Details (DSA) — Sorting Algorithm Comparison</summary>
+        <p class="muted stats-line">
+            Outputs Identical?
+            {% if outputs_match %}
+                <span class="badge badge-found">Yes — Exact Match</span>
+            {% else %}
+                <span class="badge badge-lost">No — Mismatch</span>
+            {% endif %}
+        </p>
 
-    <div class="table-wrap">
-        <table>
-            <thead>
-                <tr>
-                    <th>Algorithm</th>
-                    <th>Input Size</th>
-                    <th>Comparisons</th>
-                    <th>Swaps / Node Steps</th>
-                    <th>Execution Time (ms)</th>
-                    <th>Theoretical Time (Avg / Worst)</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td><strong>{{ bubble_res.algorithm }}</strong></td>
-                    <td>{{ total_count }}</td>
-                    <td>{{ bubble_res.comparisons }}</td>
-                    <td>{{ bubble_res.moves }} swaps</td>
-                    <td>{{ "%.4f"|format(bubble_res.elapsed_ms) }} ms</td>
-                    <td>O(n&sup2;) / O(n&sup2;)</td>
-                </tr>
-                <tr>
-                    <td><strong>{{ insertion_res.algorithm }}</strong></td>
-                    <td>{{ total_count }}</td>
-                    <td>{{ insertion_res.comparisons }}</td>
-                    <td>{{ insertion_res.moves }} traversals</td>
-                    <td>{{ "%.4f"|format(insertion_res.elapsed_ms) }} ms</td>
-                    <td>O(n&sup2;) / O(n&sup2;)</td>
-                </tr>
-            </tbody>
-        </table>
-    </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Algorithm</th>
+                        <th>Input Size</th>
+                        <th>Comparisons</th>
+                        <th>Swaps / Node Steps</th>
+                        <th>Execution Time (ms)</th>
+                        <th>Theoretical Time (Avg / Worst)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>{{ bubble_res.algorithm }}</strong></td>
+                        <td>{{ total_count }}</td>
+                        <td>{{ bubble_res.comparisons }}</td>
+                        <td>{{ bubble_res.moves }} swaps</td>
+                        <td>{{ "%.4f"|format(bubble_res.elapsed_ms) }} ms</td>
+                        <td>O(n&sup2;) / O(n&sup2;)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>{{ insertion_res.algorithm }}</strong></td>
+                        <td>{{ total_count }}</td>
+                        <td>{{ insertion_res.comparisons }}</td>
+                        <td>{{ insertion_res.moves }} traversals</td>
+                        <td>{{ "%.4f"|format(insertion_res.elapsed_ms) }} ms</td>
+                        <td>O(n&sup2;) / O(n&sup2;)</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </details>
 </div>
 
 <div class="card">

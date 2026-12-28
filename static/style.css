@@ -1,4 +1,4 @@
-/* CampusFind clean beginner-friendly stylesheet */
+/* CampusFind clean stylesheet */
 :root {
     --bg: #f8fafc;
     --surface: #ffffff;
@@ -33,7 +33,7 @@ body {
 }
 
 .container {
-    max-width: 1120px;
+    max-width: 1140px;
     margin: 0 auto;
     padding: 0 20px;
 }
@@ -55,27 +55,43 @@ body {
 }
 
 .brand {
+    display: flex;
+    flex-direction: column;
     color: #ffffff;
     text-decoration: none;
+    line-height: 1.2;
+}
+
+.brand:hover {
+    color: #ffffff;
+}
+
+.brand-title {
     font-size: 1.25rem;
     font-weight: 700;
     letter-spacing: -0.01em;
 }
 
+.brand-subtitle {
+    font-size: 0.78rem;
+    color: #94a3b8;
+    margin-top: 2px;
+}
+
 .nav-links {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 6px;
 }
 
 .nav-links a {
     color: #cbd5e1;
     text-decoration: none;
-    padding: 7px 12px;
+    padding: 7px 11px;
     border-radius: 8px;
-    font-size: 0.92rem;
+    font-size: 0.9rem;
     font-weight: 500;
-    transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .nav-links a:hover,
@@ -85,8 +101,20 @@ body {
     outline: none;
 }
 
-.nav-links a:active {
-    background: rgba(37, 99, 235, 0.35);
+.nav-links a.active {
+    background: rgba(255, 255, 255, 0.2);
+    color: #ffffff;
+}
+
+.nav-links a.nav-cta {
+    background: var(--primary);
+    color: #ffffff;
+    margin-left: 4px;
+}
+
+.nav-links a.nav-cta:hover,
+.nav-links a.nav-cta.active {
+    background: var(--primary-hover);
     color: #ffffff;
 }
 
@@ -97,6 +125,11 @@ body {
     padding: 22px 24px;
     margin-bottom: 20px;
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.card-narrow {
+    max-width: 480px;
+    margin: 0 auto 20px;
 }
 
 .page-header {
@@ -120,13 +153,14 @@ h1 {
 }
 
 h2 {
-    font-size: 1.2rem;
+    font-size: 1.18rem;
     margin-bottom: 8px;
 }
 
 .muted {
     color: var(--muted);
     font-size: 0.94rem;
+    margin-top: 0;
 }
 
 a {
@@ -149,7 +183,6 @@ a:hover {
     font-weight: 500;
     line-height: 1.25;
     cursor: pointer;
-    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .btn:hover {
@@ -220,10 +253,6 @@ th {
     font-size: 0.86rem;
 }
 
-tbody tr {
-    transition: background-color 0.12s ease;
-}
-
 tbody tr:hover {
     background: #f8fafc;
 }
@@ -235,7 +264,8 @@ tbody tr:last-child td {
 .actions-cell {
     white-space: nowrap;
     display: flex;
-    gap: 6px;
+    flex-wrap: wrap;
+    gap: 8px;
     align-items: center;
 }
 
@@ -274,6 +304,21 @@ tbody tr:last-child td {
     color: var(--returned-text);
 }
 
+.badge-pending {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.badge-approved {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.badge-rejected {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
 .flash {
     padding: 11px 15px;
     border-radius: 8px;
@@ -297,7 +342,25 @@ tbody tr:last-child td {
 .form-grid {
     display: grid;
     gap: 15px;
-    max-width: 600px;
+    max-width: 640px;
+}
+
+.form-grid-stretch {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    max-width: none;
+}
+
+.form-actions-bottom {
+    margin-top: auto;
+    padding-top: 4px;
+}
+
+.form-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 14px;
 }
 
 .form-group label {
@@ -319,7 +382,6 @@ tbody tr:last-child td {
     color: var(--text);
     font-family: inherit;
     font-size: 0.94rem;
-    transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .form-group input:focus,
@@ -346,21 +408,46 @@ tbody tr:last-child td {
     margin: 0;
 }
 
-.site-footer {
-    text-align: center;
-    padding: 20px 0 32px;
-    color: var(--muted);
-    font-size: 0.88rem;
-}
-
 .two-col {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
     gap: 18px;
+    align-items: stretch;
+    margin-bottom: 20px;
+}
+
+.two-col > .card {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 0;
+}
+
+.tech-details {
+    margin-top: 14px;
+    padding: 10px 14px;
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+
+.tech-details summary {
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.88rem;
+    color: #334155;
+}
+
+.tech-details[open] summary {
+    margin-bottom: 8px;
+}
+
+.tech-details .stats-line {
+    margin-bottom: 0;
 }
 
 .stats-line {
-    font-size: 0.85rem;
+    font-size: 0.86rem;
+    margin-bottom: 12px;
 }
 
 .empty-msg {
@@ -392,17 +479,10 @@ tbody tr:last-child td {
     font-size: 0.92rem;
 }
 
-.badge-pending {
-    background: #fef3c7;
-    color: #92400e;
-}
-
-.badge-approved {
-    background: #dcfce7;
-    color: #166534;
-}
-
-.badge-rejected {
-    background: #fee2e2;
-    color: #991b1b;
+.notice-flex {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
 }
