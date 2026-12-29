@@ -6,7 +6,7 @@
     <title>{% block title %}CampusFind — Campus Lost &amp; Found Portal{% endblock %}</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
-<body>
+<body class="{% block body_class %}{% endblock %}">
     <header class="site-header">
         <div class="container header-inner">
             <a class="brand" href="{{ url_for('index') }}">
@@ -34,6 +34,15 @@
                 {% endfor %}
             {% endif %}
         {% endwith %}
+
+        {% block hero %}
+        <section class="campus-hero {% if request.endpoint == 'index' %}campus-hero-lg{% endif %}">
+            <div class="campus-hero-content">
+                <h1>{% block hero_title %}Campus Lost &amp; Found{% endblock %}</h1>
+                <p>{% block hero_subtitle %}Report, match, and recover lost items across campus.{% endblock %}</p>
+            </div>
+        </section>
+        {% endblock %}
 
         {% block content %}{% endblock %}
     </main>
